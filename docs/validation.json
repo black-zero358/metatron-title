@@ -1,0 +1,171 @@
+{
+  "frame_count": 312,
+  "fps": 60,
+  "first_source_frame": 6588,
+  "last_source_frame": 6899,
+  "verified_source_frames": 312,
+  "files": {
+    "BossTitle": {
+      "codec_name": "qtrle",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "argb",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 287243298,
+      "pts_ok": true,
+      "lossless_frames": 312,
+      "first_alpha_F": 4,
+      "last_alpha_F": 291
+    },
+    "Caption": {
+      "codec_name": "qtrle",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "argb",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 3407909,
+      "pts_ok": true,
+      "lossless_frames": 312,
+      "first_alpha_F": -2,
+      "last_alpha_F": 250
+    },
+    "Shade": {
+      "codec_name": "qtrle",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "argb",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 62340743,
+      "pts_ok": true,
+      "lossless_frames": 312,
+      "first_alpha_F": 33,
+      "last_alpha_F": 290
+    },
+    "Preview": {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 19489979,
+      "pts_ok": true
+    },
+    "Compare": {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 21251942,
+      "pts_ok": true
+    },
+    "Isolated": {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 1920,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 5187799,
+      "pts_ok": true
+    },
+    "Pair": {
+      "codec_name": "h264",
+      "codec_type": "video",
+      "width": 3840,
+      "height": 1080,
+      "pix_fmt": "yuv420p",
+      "r_frame_rate": "60/1",
+      "avg_frame_rate": "60/1",
+      "time_base": "1/60000",
+      "start_time": "0.000000",
+      "duration": "5.200000",
+      "nb_frames": "312",
+      "size": 40255518,
+      "pts_ok": true
+    }
+  },
+  "regions": {
+    "stars": {
+      "start": 4,
+      "last": 12,
+      "mean_abs_rgb_error": 10.789
+    },
+    "prism": {
+      "start": 13,
+      "last": 30,
+      "mean_abs_rgb_error": 14.404
+    },
+    "collapse": {
+      "start": 31,
+      "last": 38,
+      "mean_abs_rgb_error": 13.404
+    },
+    "reverse": {
+      "start": 40,
+      "last": 42,
+      "mean_abs_rgb_error": 14.975,
+      "mean_iou": 0.86054,
+      "min_iou": 0.82984
+    },
+    "impact": {
+      "start": 44,
+      "last": 64,
+      "mean_abs_rgb_error": 4.102
+    },
+    "settle": {
+      "start": 65,
+      "last": 79,
+      "mean_abs_rgb_error": 8.504
+    },
+    "hold": {
+      "start": 122,
+      "last": 241,
+      "mean_abs_rgb_error": 9.122,
+      "mean_iou": 0.93494,
+      "min_iou": 0.92406
+    },
+    "wipe": {
+      "start": 246,
+      "last": 270,
+      "mean_abs_rgb_error": 10.772,
+      "mean_iou": 0.89728,
+      "min_iou": 0.77737
+    }
+  }
+}

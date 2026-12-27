@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Boss 名称动效 · 逐帧对照</title>
+<link rel="stylesheet" href="viewer/player.css">
+<script defer src="viewer/player.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+  <symbol id="ic-play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6.5 3.5v17L21 12z"/></symbol>
+  <symbol id="ic-pause" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4h5v16H5zM14 4h5v16h-5z"/></symbol>
+  <symbol id="ic-prev" viewBox="0 0 24 24"><path d="M5 5v14m14 0L8 12l11-7z"/></symbol>
+  <symbol id="ic-next" viewBox="0 0 24 24"><path d="M19 5v14M5 5l11 7-11 7z"/></symbol>
+  <symbol id="ic-home" viewBox="0 0 24 24"><path d="M3.5 10a8.5 8.5 0 1 1 1.9 7.5M3 4.7v5.7h5.7"/></symbol>
+  <symbol id="ic-loop" viewBox="0 0 24 24"><path d="M3.5 11V8a3 3 0 0 1 3-3h13l-3-3m3 3-3 3m4 5v3a3 3 0 0 1-3 3h-13l3 3m-3-3 3-3"/></symbol>
+  <symbol id="ic-expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+  <symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="ic-grip" viewBox="0 0 24 24"><path d="M7 9l-3 3 3 3m10-6 3 3-3 3M12 6v12"/></symbol>
+</svg>
+<main id="deck">
+  <header>
+    <div class="title">
+      <svg class="sigil" viewBox="0 0 44 48" aria-hidden="true">
+        <path d="m22 2 17 22-17 22L5 24z" fill="none" stroke="currentColor" opacity=".42"/>
+        <path d="M22 3c1 19 2 20 21 21-19 1-20 2-21 21C21 26 20 25 1 24 20 23 21 22 22 3Z" fill="currentColor"/>
+        <path d="m22 17 3.5 7-3.5 7-3.5-7Z" fill="#0b1220"/>
+      </svg>
+      <div><h1>Boss 名称动效</h1><p><span id="dimensions">1920 × 1080</span>　/　60 FPS　/　312 FRAMES</p></div>
+    </div>
+    <nav aria-label="预览方式">
+      <button data-view="compare" aria-pressed="true">上下对照</button>
+      <button data-view="wipe" aria-pressed="false">拉帘对照</button>
+      <button data-view="scene" aria-pressed="false">完整合成</button>
+      <button data-view="solo" aria-pressed="false">1080p 字效</button>
+      <button data-view="uhd" aria-pressed="false">4K 字效</button>
+    </nav>
+  </header>
+  <section class="display" aria-label="预览画面">
+    <div id="screen" data-mode="compare">
+      <video muted playsinline preload="auto" poster="output/Still.png" id="movie" aria-label="同步预览"></video>
+      <canvas id="wipe" width="1920" height="1080" hidden aria-label="左侧原片，右侧复现"></canvas>
+      <div class="stamp a">原片</div><div class="stamp b">程序复现</div>
+      <div id="gate" hidden>
+        <span><svg><use href="#ic-grip"/></svg></span>
+        <input type="range" min="0" max="1000" value="500" id="divider" aria-label="拖动左右对照分界线">
+      </div>
+      <div id="zoom" hidden aria-label="对照放大倍率">
+        <button data-zoom="1" aria-pressed="true">全幅</button>
+        <button data-zoom="2" aria-pressed="false">2×</button>
+        <button data-zoom="4" aria-pressed="false">4×</button>
+      </div>
+      <div id="hint" hidden>拖动分界线对照　·　双击画面放大</div>
+      <p id="error" role="alert" hidden>无法读取视频。请把本页、viewer 和 output 目录一起保留，使用本机浏览器打开。</p>
+    </div>
+    <div class="panel">
+      <div class="track"><div class="dots"></div>
+        <input aria-label="逐帧定位" id="seek" type="range" min="-12" max="299" step="1" value="135">
+      </div>
+      <div class="controls">
+        <div class="group">
+          <button class="icon" id="restart" title="定位到开头 (Home)" aria-label="定位到开头"><svg><use href="#ic-home"/></svg></button>
+          <button class="icon" id="prev" title="上一帧 (←)" aria-label="上一帧"><svg><use href="#ic-prev"/></svg></button>
+          <button class="icon main-play" id="toggle" title="从头播放 (空格)" aria-label="从头播放"><svg><use href="#ic-play"/></svg></button>
+          <button class="icon" id="next" title="下一帧 (→)" aria-label="下一帧"><svg><use href="#ic-next"/></svg></button>
+          <button class="icon" id="loop" aria-pressed="false" title="循环播放" aria-label="循环播放"><svg><use href="#ic-loop"/></svg></button>
+        </div>
+        <div class="readout">
+          <label class="counter">F<input id="frame" inputmode="numeric" aria-label="相对帧号" title="输入相对帧号，按回车定位" value="135" maxlength="4"></label>
+          <span id="phase">定格</span>
+          <span class="clock"><span>原片</span> <time id="timecode">01:52.250</time> <span id="global">#6735</span></span>
+        </div>
+        <div class="group right">
+          <select id="rate" aria-label="播放倍速" title="播放倍速">
+            <option value="0.1">0.1×</option><option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option><option value="1" selected>1×</option>
+          </select>
+          <button class="icon" id="expand" aria-label="切换全屏" title="切换全屏 (F)"><svg><use href="#ic-expand"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="jumps" aria-label="关键时刻">
+    <button data-frame="6">星芒</button>
+    <button data-frame="18">碎片</button>
+    <button data-frame="24">分色</button>
+    <button data-frame="37">回缩</button>
+    <button data-frame="41">反相</button>
+    <button data-frame="45">强闪</button>
+    <button data-frame="81">副标题</button>
+    <button data-frame="135">定格</button>
+    <button data-frame="260">消散</button>
+  </div>
+  <footer>
+    <div><span class="keys"><kbd>←</kbd> <kbd>→</kbd> 逐帧　<kbd>空格</kbd> 播放 / 暂停　</span><span>含短暂强闪</span></div>
+    <div class="assets">
+      <label for="delivery">素材
+        <select id="delivery" aria-label="下载分辨率">
+          <option value="hd">1080p</option>
+          <option value="4k">4K UHD</option>
+        </select>
+      </label>
+      <a href="output/BossTitle.mov" data-asset="BossTitle.mov" download><svg><use href="#ic-arrow"/></svg>透明标题</a>
+      <a href="output/BossTitle-frames.zip" data-asset="BossTitle-frames.zip" download title="312 张主标题透明 PNG，按原片帧号命名">PNG 序列</a>
+      <a href="output/Caption.mov" data-asset="Caption.mov" download>底部小字</a>
+      <a href="output/Shade.mov" data-asset="Shade.mov" download>底衬</a>
+      <a href="output/4K/Sharpness.png" target="_blank" rel="noopener">锐度对比</a>
+      <a href="docs/frames.csv" download>帧表</a>
+      <a href="output/BossTitle-source.zip" download title="渲染程序、字形、光效参数和使用说明">源码</a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

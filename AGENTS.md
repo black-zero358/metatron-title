@@ -1,0 +1,17 @@
+# 项目约定
+
+- 当前项目按用户提供的本地视频重建 Boss 名称动画。以原片 01:50.000 为 F000，每秒 60 帧，1920×1080 为设计尺寸，支持 3840×2160 输出，全程使用零起始帧号。
+- 使用 uv 管理 Python 和依赖，若使用 Node.js 则由 pnpm 管理。系统 FFmpeg 和 FFprobe 用于读写和验证视频。
+- 用户要逐帧复现。调整时同时检查入场、反相、闪光、定格、退场和透明通道，避免只用几张静帧判断。
+- 原始视频留在原地，仅读取。缓存、测试及分析临时文件放在 .work/，备份统一放在 backups/。
+- Git 跟踪源码、assets/、测试和文档，忽略本地交付物 output/ 和 viewer/Pair.mp4。
+- 本文件最多 100 个非空行，更多项目记录按主题拆分到 docs/ 并在这里索引。
+
+## 文件与验证
+
+- [使用说明](README.md) 包含播放器操作、透明图层和换字命令。渲染入口为 render.py，默认只读 bossfx/ 与 assets/，不要把原片作为运行时依赖。
+- [实现与时间线](docs/method.md) 说明各段效果和拟合参数。[逐帧表](docs/frames.csv) 由 bossfx/timeline.py 导出，F-12 至 F299 共 312 帧。
+- [复核与重新生成](docs/checks.md) 说明缓存、视频、PNG、浏览器和完整性检查。原片只用于测量、对照和复核，禁止原地修改。
+- [汇总](docs/validation.json)、[逐帧误差](docs/validation.csv)、[相邻帧对比](docs/edges.csv) 随成片更新。透明层编码无损与原片视觉相似度分别报告。
+- [4K 输出](docs/uhd.md) 记录 --4k、--sharpness 和原生空间采样。4K 交付物在 output/4K/，用 tools/uhd.py 重建，tools/check_uhd.py 生成 [4K 校验](docs/uhd.json)。
+- 使用 uv run python -m unittest discover -s tests -v 测试。输出在 output/，拉帘模式额外需要 viewer/Pair.mp4。

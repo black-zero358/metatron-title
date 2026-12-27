@@ -1,0 +1,90 @@
+{
+  "Caption": {
+    "codec_name": "qtrle",
+    "codec_type": "video",
+    "width": 3840,
+    "height": 2160,
+    "pix_fmt": "argb",
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "time_base": "1/60000",
+    "start_time": "0.000000",
+    "duration": "5.200000",
+    "nb_frames": "312",
+    "size": 11396108,
+    "pts_ok": true,
+    "lossless_bgra_frames": 312,
+    "first_visible": -2,
+    "last_visible": 250
+  },
+  "Shade": {
+    "codec_name": "qtrle",
+    "codec_type": "video",
+    "width": 3840,
+    "height": 2160,
+    "pix_fmt": "argb",
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "time_base": "1/60000",
+    "start_time": "0.000000",
+    "duration": "5.200000",
+    "nb_frames": "312",
+    "size": 131856536,
+    "pts_ok": true,
+    "lossless_bgra_frames": 312,
+    "first_visible": 33,
+    "last_visible": 290
+  },
+  "BossTitle": {
+    "codec_name": "qtrle",
+    "codec_type": "video",
+    "width": 3840,
+    "height": 2160,
+    "pix_fmt": "argb",
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "time_base": "1/60000",
+    "start_time": "0.000000",
+    "duration": "5.200000",
+    "nb_frames": "312",
+    "size": 1026681511,
+    "pts_ok": true,
+    "lossless_bgra_frames": 312,
+    "first_visible": 4,
+    "last_visible": 291
+  },
+  "PNG": {
+    "count": 312,
+    "first": 6588,
+    "last": 6899,
+    "size": 554626192
+  },
+  "Isolated": {
+    "codec_name": "h264",
+    "codec_type": "video",
+    "width": 3840,
+    "height": 2160,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "time_base": "1/60000",
+    "start_time": "0.000000",
+    "duration": "5.200000",
+    "nb_frames": "312",
+    "size": 13124456,
+    "pts_ok": true
+  },
+  "edge_sample": {
+    "frame": 135,
+    "crop_xywh": [
+      59,
+      1200,
+      41,
+      180
+    ],
+    "median_peak_luma_step_8bit": {
+      "hd_lanczos": 22.0,
+      "uhd": 69.0
+    }
+  }
+}
