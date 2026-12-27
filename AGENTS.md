@@ -15,3 +15,4 @@
 - [汇总](docs/validation.json)、[逐帧误差](docs/validation.csv)、[相邻帧对比](docs/edges.csv) 随成片更新。透明层编码无损与原片视觉相似度分别报告。
 - [4K 输出](docs/uhd.md) 记录 --4k、--sharpness 和原生空间采样。4K 交付物在 output/4K/，用 tools/uhd.py 重建，tools/check_uhd.py 生成 [4K 校验](docs/uhd.json)。
 - 使用 uv run python -m unittest discover -s tests -v 测试。输出在 output/，拉帘模式额外需要 viewer/Pair.mp4。
+- [渲染加速](docs/performance.md) 记录 CUDA 可选依赖、NVENC、一次渲染双输出及实测。对照原 CPU 像素时用 --device cpu，GPU 回归测试设置 BOSSFX_TEST_CUDA=1。

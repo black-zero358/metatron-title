@@ -14,6 +14,8 @@ Git 仓库和源码包不含 `output/` 和 `viewer/Pair.mp4`。仅渲染字效�
 
 在项目根目录运行 `uv run render.py --4k`，默认写入 `output/4K/Custom.mov`。先用 `--frame 135` 检查定格再渲染整段，可以节省时间。
 
+- 在 NVIDIA 电脑上用 `uv run --extra cuda render.py --4k --preview output/4K/Custom.mp4`，一次绘制同时导出透明 MOV 和预览 MP4。已安装 CUDA 可选依赖时，普通 `uv run render.py` 也会自动使用。
+- MP4 优先用 NVENC 编码，透明 MOV 始终使用无损 QTRLE。需要复现原 CPU 画面时加 `--device cpu`。详见 [加速设置与实测](docs/performance.md)。
 - `--4k` 等同于 `--resolution 4k`。不指定分辨率时保持 1080p。
 - `--sharpness` 接受 0 到 2 的小数。4K 默认 1，1080p 默认 0。调低可让轮廓更柔和，调高可增强笔画边界。推荐先用 1 查看光晕和字身的分界。
 - 两种分辨率共用帧号。4K 直接按输出尺寸计算字形和特效，重新绘制默认小字，原片未提供的细节属于重建。详见 [4K 输出与验证](docs/uhd.md)。
@@ -43,7 +45,7 @@ Git 仓库和源码包不含 `output/` 和 `viewer/Pair.mp4`。仅渲染字效�
 在项目根目录运行。Python 和依赖由 uv 管理，导出视频另需 PATH 中的 FFmpeg。默认渲染只读代码和 assets，脱离原片也能运行，无需显卡、训练环境或网页服务。
 
 ```powershell
-uv sync --locked
+uv sync --locked --extra cuda  # 仅 CPU 环境可省略 --extra cuda
 uv run render.py --4k --frame 135 --sharpness 1 -o output/4K/Check.png
 uv run render.py --4k --title "寒霜之主" --subtitle "永恒的守望者" --sharpness 1.3 -o output/4K/Custom.mov
 uv run render.py --4k --start 40 --end 46 --png-dir output/4K/frames

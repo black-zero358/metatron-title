@@ -4,10 +4,10 @@
 
 ## 使用
 
-在项目根目录执行。单帧和序列可独立输出，MOV 和 MP4 需要 FFmpeg。整段按 CPU 渲染，折射、强闪和退场会比定格耗时。可以先用单帧选定字体与锐度。
+在项目根目录执行。单帧和序列可独立输出，MOV 和 MP4 需要 FFmpeg。安装可选依赖后，命令行默认优先用 CUDA 计算拟合特效。折射、强闪和退场会比定格耗时。可以先用单帧选定字体与锐度。参见 [加速设置与实测](performance.md)。
 
 ```powershell
-uv sync --locked
+uv sync --locked --extra cuda  # 仅 CPU 环境可省略 --extra cuda
 uv run render.py --4k --frame 135 --sharpness 1 -o output/4K/Check.png
 uv run render.py --4k
 uv run render.py --4k --sharpness 1.5 --title "寒霜之主" --subtitle "永恒的守望者" -o output/4K/Frost.mov
@@ -36,7 +36,7 @@ from bossfx.engine import Title
 from bossfx.export import write_png
 from bossfx.layers import flatten, shade
 
-fx = Title(resolution="4k", sharpness=1.0, caption=True)
+fx = Title(resolution="4k", sharpness=1.0, caption=True, device="auto")
 frame = fx.frame(135)  # (2160, 3840, 4)，uint8，直通 BGRA
 write_png("output/4K/TwoLines.png", frame)
 write_png("output/4K/Caption.png", fx.caption_frame(135))
