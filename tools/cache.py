@@ -6,10 +6,12 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 os.environ.setdefault("OMP_NUM_THREADS", "3")
 import argparse
 from time import perf_counter
-from source import CACHE, ROOT, read_raw, np
+
+from source import CACHE, ROOT, np, read_raw
+
 from bossfx.engine import Title
-from bossfx.timeline import START, END, save_sheet
 from bossfx.letters import write_svg
+from bossfx.timeline import END, START, save_sheet
 
 
 def store(name, channels, first=False):
@@ -21,14 +23,14 @@ def store(name, channels, first=False):
     return np.memmap(path, dtype=np.uint8, mode="w+" if first else "r+", shape=shape)
 
 
-def build(start=START, end=END, mode="both"):
+def build(start=START, end=END, mode="both", device="auto"):
     reset = start == START and end == END
     assert START <= start < end <= END
     layers = plates = None
     if mode != "plate":
         save_sheet(ROOT / "docs/frames.csv")
         write_svg(ROOT / "assets/title.svg")
-        effect = Title(caption=True)
+        effect = Title(caption=True, device=device)
         layers = store("layers", 4, reset)
     if mode != "layers":
         from plate import Plate
@@ -53,4 +55,5 @@ if __name__ == "__main__":
     parser.add_argument("--start", type=int, default=START)
     parser.add_argument("--end", type=int, default=END)
     parser.add_argument("--mode", choices=["both", "layers", "plate"], default="both")
+    parser.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
     build(**vars(parser.parse_args()))

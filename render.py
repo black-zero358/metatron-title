@@ -16,13 +16,26 @@ from bossfx.engine import Title
 from bossfx.export import write_png, writer
 from bossfx.layers import flatten, neutral, shade
 from bossfx.letters import SUBTITLE, TITLE
-from bossfx.paint import WIDTH, HEIGHT, composite, raster_scale
+from bossfx.paint import HEIGHT, WIDTH, composite, raster_scale
 from bossfx.timeline import END, ORIGIN, START
 
 
 def options():
     p = argparse.ArgumentParser(description="按原片 60 fps 帧号重绘标题。F000 对应原片 01:50.000。")
     p.add_argument("-o", "--output", type=Path, help="透明 .mov、深蓝底 .mp4 或单帧 .png")
+    p.add_argument("--preview", type=Path, help="导出透明 MOV 或 PNG 序列时同步生成的 .mp4")
+    p.add_argument(
+        "--device",
+        choices=["auto", "cpu", "cuda"],
+        default="auto",
+        help="拟合特效计算设备，默认优先 CUDA，不可用时回退到 CPU",
+    )
+    p.add_argument(
+        "--encoder",
+        choices=["auto", "x264", "nvenc"],
+        default="auto",
+        help="MP4 编码器，默认优先 NVENC，指定 --device cpu 时默认用 x264",
+    )
     size = p.add_mutually_exclusive_group()
     size.add_argument(
         "--resolution",
@@ -92,6 +105,14 @@ def options():
         p.error("视频请用 .mov 或 .mp4，PNG 序列请用 --png-dir")
     elif not a.png_dir and not a.output:
         a.output = default_dir / "Custom.mov"
+    if a.preview and (
+        a.preview.suffix.lower() != ".mp4"
+        or a.frame is not None
+        or (a.output and a.output.suffix.lower() != ".mov")
+    ):
+        p.error("--preview 需要 .mp4 文件名，且仅能与透明 MOV 或 PNG 序列一起使用")
+    if a.device == "cpu" and a.encoder == "auto":
+        a.encoder = "x264"
     if not START <= a.start < a.end <= END:
         p.error(f"有效帧号为 {START} 到 {END - 1}")
     return a
@@ -114,13 +135,16 @@ def run(a):
             calibrated=a.calibrated,
             resolution=a.resolution,
             sharpness=a.sharpness,
+            device=a.device,
         )
     with ExitStack() as ctx:
-        encode = (
-            ctx.enter_context(writer(a.output, width, height))
-            if a.output and a.frame is None
-            else None
-        )
+        mov = preview = None
+        if a.output and a.output.suffix.lower() == ".mov":
+            mov = ctx.enter_context(writer(a.output, width, height))
+        mp4 = a.preview or (a.output if a.output and a.output.suffix.lower() == ".mp4" else None)
+        if mp4:
+            preview = ctx.enter_context(writer(mp4, width, height, encoder=a.encoder))
+            backdrop = neutral(a.scale)
         for n in range(a.start, a.end):
             if a.layer == "shade":
                 shot = shade(n, a.scale)
@@ -134,16 +158,18 @@ def run(a):
                 write_png(a.output, shot)
             if a.png_dir:
                 write_png(a.png_dir / f"{n + ORIGIN:05d}.png", shot)
-            if encode:
-                encode(
-                    composite(neutral(a.scale), shot) if a.output.suffix.lower() == ".mp4" else shot
-                )
+            if mov:
+                mov(shot)
+            if preview:
+                preview(composite(backdrop, shot))
             if n % 15 == 0 or n + 1 == a.end:
                 print(
                     f"F{n:03d}  {n - a.start + 1}/{a.end - a.start}  {perf_counter() - t:.1f}s",
                     flush=True,
                 )
-    for dest in (a.output, a.png_dir):
+    if a.layer != "shade" and effect.accel.cp is not None:
+        print("拟合特效已使用 CUDA")
+    for dest in (a.output, a.png_dir, a.preview):
         if dest:
             print(dest.resolve())
 

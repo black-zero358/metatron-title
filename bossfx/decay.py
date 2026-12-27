@@ -1,11 +1,15 @@
 """Stroke response during the hold and exit. Shared across characters and frames."""
 
 from functools import lru_cache
-from bossfx.paint import blur, sat, ease, TOP, DATA, WIDTH, kernel
-from bossfx.timeline import ramp, sample
-from bossfx.optics import closing
-import numpy as np
+
 import cv2 as cv
+import numpy as np
+
+from bossfx.optics import closing
+from bossfx.paint import DATA, TOP, WIDTH, blur, ease, kernel, sat
+from bossfx.timeline import ramp, sample
+
+from .material import predict
 
 
 def footprint(plane, a, n):
@@ -19,7 +23,9 @@ def footprint(plane, a, n):
 
 
 def _maps(plane, n, k):
-    pad = cv.copyMakeBorder(blur(plane, 0.88 * k), 28 * k, 28 * k, 32 * k, 32 * k, cv.BORDER_CONSTANT)
+    pad = cv.copyMakeBorder(
+        blur(plane, 0.88 * k), 28 * k, 28 * k, 32 * k, 32 * k, cv.BORDER_CONSTANT
+    )
     haze = [blur(plane, s * k) for s in (3, 7, 15, 34)]
     facets = None
     if n >= 242:
@@ -30,7 +36,7 @@ def _maps(plane, n, k):
     return pad, haze, facets
 
 
-def design(plane, a, n, y, x, maps=None):
+def design(plane, a, n, y, x, maps=None, *, xp=np):
     k = plane.shape[1] // WIDTH
     pad, haze, facets = maps if maps is not None else _maps(plane, n, k)
     q = []
@@ -42,29 +48,29 @@ def design(plane, a, n, y, x, maps=None):
         q.append(a[y, x, j])
     u = (x.astype("f") - (960 * k - 0.5)) / (960 * k)
     v = (y.astype("f") + TOP * k - (660 * k - 0.5)) / (140 * k)
-    q.extend((u, v, np.abs(u), np.abs(v), u * v, u * u, v * v, np.exp(-u * u * 63)))
+    q.extend((u, v, xp.abs(u), xp.abs(v), u * v, u * u, v * v, xp.exp(-u * u * 63)))
     for k in (6.5, 13.6, 25.7, 51.2):
-        q.extend([np.cos(u * k), np.sin(u * k)])
+        q.extend([xp.cos(u * k), xp.sin(u * k)])
     for k in (4.0, 9.0):
-        q.extend([np.cos(v * k), np.sin(v * k)])
-    level = np.full_like(u, max(0.0, (122 - n) / 57))
-    q.extend((level, level * level, np.full_like(u, max(0.0, (n - 241) / 39))))
+        q.extend([xp.cos(v * k), xp.sin(v * k)])
+    level = xp.full_like(u, max(0.0, (122 - n) / 57))
+    q.extend((level, level * level, xp.full_like(u, max(0.0, (n - 241) / 39))))
     if n >= 242:
         f = sample(n)
         q.extend(g[y, x] for g in facets)
-        q.append(np.full_like(u, f.radius * 0.013))
+        q.append(xp.full_like(u, f.radius * 0.013))
     else:
         q.extend(
             [
-                np.ones_like(u),
-                np.zeros_like(u),
-                np.zeros_like(u),
-                np.ones_like(u),
-                np.ones_like(u),
-                np.ones_like(u),
+                xp.ones_like(u),
+                xp.zeros_like(u),
+                xp.zeros_like(u),
+                xp.ones_like(u),
+                xp.ones_like(u),
+                xp.ones_like(u),
             ]
         )
-    return np.stack(q, axis=1)
+    return xp.stack(q).T
 
 
 @lru_cache(maxsize=1)
@@ -73,7 +79,7 @@ def weights():
         return [(z[f"w{k}"].astype("f"), z[f"b{k}"].astype("f")) for k in range(4)]
 
 
-def decay(a, plane, n):
+def decay(a, plane, n, accel=None):
     ratio = ramp(
         n,
         (64, 0.0),
@@ -97,16 +103,11 @@ def decay(a, plane, n):
     sy = sy.astype("i")
     sx = sx.astype("i")
     maps = _maps(plane, n, s)
-    dst = np.zeros_like(a)
-    for i in range(0, len(sy), 72000):
-        h = design(plane, a, n, sy[i : i + 72000], sx[i : i + 72000], maps)
-        for w, b in weights():
-            h = h @ w
-            h += b
-            np.maximum(h, 0.0, out=h)
-        h = sat(h)
-        dst[sy[i : i + 72000], sx[i : i + 72000], :3] = h
-        dst[sy[i : i + 72000], sx[i : i + 72000], 3] = h.max(1)
+
+    def build(xp, y, x, light, maps):
+        return design(plane, light, n, y, x, maps, xp=xp)
+
+    dst = predict(accel, a.shape, sy, sx, weights(), build, (a, maps), 72000)
     dst = blur(dst, 0.63 * s)
     # Confine the glow to existing strokes, particularly in the dark
     # channels between two islands during the diamond transition.

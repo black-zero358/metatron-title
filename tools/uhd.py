@@ -12,13 +12,13 @@ os.environ.setdefault("OPENBLAS_NUM_THREADS", "2")
 os.environ.setdefault("OMP_NUM_THREADS", "3")
 import cv2 as cv
 import numpy as np
-
 from source import CACHE, ROOT
+
 from bossfx.engine import Title
 from bossfx.export import writer
 from bossfx.layers import neutral, shade
-from bossfx.paint import WIDTH, HEIGHT, TOP, BOTTOM, composite
-from bossfx.timeline import END, START, ORIGIN
+from bossfx.paint import BOTTOM, HEIGHT, TOP, WIDTH, composite
+from bossfx.timeline import END, ORIGIN, START
 
 DEST = ROOT / "output/4K"
 SCALE = 2
@@ -48,14 +48,16 @@ def decode_png(blob):
     return pixels
 
 
-def title(directory=None):
+def title(directory=None, device="auto", encoder="auto"):
     if directory is not None:
         for n in FRAMES:
             path = directory / f"{ORIGIN + n:05d}.png"
             if not path.is_file():
                 raise FileNotFoundError(path)
     start = perf_counter()
-    effect = Title(resolution="4k") if directory is None else None
+    effect = Title(resolution="4k", device=device) if directory is None else None
+    if device == "cpu" and encoder == "auto":
+        encoder = "x264"
     backdrop = neutral(SCALE)
     preview = backdrop.copy()
     band = slice(TOP * SCALE, BOTTOM * SCALE)
@@ -66,7 +68,7 @@ def title(directory=None):
         still = tmp / "Title.png"
         with ExitStack() as ctx:
             mov = ctx.enter_context(writer(DEST / "BossTitle.mov", *SIZE))
-            mp4 = ctx.enter_context(writer(DEST / "Isolated.mp4", *SIZE))
+            mp4 = ctx.enter_context(writer(DEST / "Isolated.mp4", *SIZE, encoder=encoder))
             archive = ctx.enter_context(ZipFile(pack, "w", compression=ZIP_STORED))
             for n in FRAMES:
                 name = f"{ORIGIN + n:05d}.png"
@@ -95,7 +97,11 @@ def title(directory=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--only", choices=["layers", "title", "all"], default="all")
-    p.add_argument("--from-png", type=Path, help="复用已渲染的 4K 标题 PNG 序列，默认从矢量轮廓绘制")
+    p.add_argument("--device", choices=["auto", "cpu", "cuda"], default="auto")
+    p.add_argument("--encoder", choices=["auto", "x264", "nvenc"], default="auto")
+    p.add_argument(
+        "--from-png", type=Path, help="复用已渲染的 4K 标题 PNG 序列，默认从矢量轮廓绘制"
+    )
     args = p.parse_args()
     if args.only == "layers" and args.from_png:
         p.error("--from-png 仅用于主标题")
@@ -103,5 +109,5 @@ if __name__ == "__main__":
     if args.only != "title":
         layers()
     if args.only != "layers":
-        title(args.from_png)
+        title(args.from_png, args.device, args.encoder)
     print(DEST)

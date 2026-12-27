@@ -1,7 +1,7 @@
 """Compositing in display-referred BGR, internal pixels are premultiplied BGRA."""
 
-from pathlib import Path
 from functools import lru_cache
+from pathlib import Path
 
 import cv2 as cv
 import numpy as np
@@ -108,11 +108,31 @@ def spectral(layer, channels):
     cv.add(layer, src, layer)
 
 
+def screen(layer, channels):
+    """Screen three colour planes and their maximum opacity in one pass."""
+    b, g, r = channels
+    alpha = cv.max(cv.max(b, g), r)
+    src = cv.merge([b, g, r, alpha])
+    layer += (1.0 - layer) * src
+
+
 def straight(premul):
-    a = premul[..., 3:]
-    col = premul[:, :, :3] / np.maximum(a, 1 / 65535.0)
-    out = np.uint8(np.clip(np.concatenate([col, a], axis=2) * 255 + 0.5, 0, 255))
-    out[out[..., 3] == 0] = 0
+    # Work on contiguous channel planes in cache-sized strips. Preserve the
+    # original float32 divide and round-half-up, including the zero-alpha rule.
+    out = np.empty(premul.shape, np.uint8)
+    for y in range(0, len(out), 64):
+        b, g, r, a = cv.split(premul[y : y + 64])
+        divisor = np.maximum(a, 1 / 65535.0)
+        for c in (b, g, r):
+            c /= divisor
+        for c in (b, g, r, a):
+            c *= 255
+            c += 0.5
+            np.clip(c, 0, 255, out=c)
+        hidden = a < 1
+        for c in (b, g, r):
+            c[hidden] = 0
+        out[y : y + 64] = cv.merge([b, g, r, a])
     return out
 
 
@@ -128,5 +148,16 @@ def stamp(layer, texture, center, opacity=1):
 
 
 def composite(base, straight_rgba):
+    # Full-range 8-bit inputs. The weighted sum fits in uint16 and division
+    # by 255 cannot land on a half-integer.
+    if base.dtype == straight_rgba.dtype == np.uint8:
+        b, g, r, alpha = cv.split(straight_rgba)
+        inv = cv.bitwise_not(alpha)
+        planes = []
+        for bg, fg in zip(cv.split(base), (b, g, r)):
+            v = cv.multiply(bg, inv, dtype=cv.CV_16U)
+            cv.add(v, cv.multiply(fg, alpha, dtype=cv.CV_16U), dst=v)
+            planes.append(cv.convertScaleAbs(v, alpha=1 / 255))
+        return cv.merge(planes)
     a = straight_rgba[..., 3:4].astype("f") * (1.0 / 255)
     return np.uint8(np.clip(base * (1 - a) + straight_rgba[:, :, :3] * a + 0.5, 0, 255))

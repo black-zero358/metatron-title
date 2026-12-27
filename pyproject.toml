@@ -9,3 +9,11 @@ dependencies = [
     "pillow>=13.0.0",
     "scipy>=1.18.1",
 ]
+
+[project.optional-dependencies]
+cuda = [
+    "cupy-cuda12x>=14,<15",
+    "nvidia-cublas-cu12==12.9.2.10",
+    "nvidia-cuda-nvrtc-cu12>=12.9",
+    "nvidia-cuda-runtime-cu12>=12.9",
+]

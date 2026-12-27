@@ -177,8 +177,9 @@ def expose(shaded, d, n):
     power = 1.0 + (power - 1.0) * t
     opacity = shaded[:, :, 3]
     change = 1.0 - (1.0 - sat(opacity)) ** power - opacity
-    extra = (change / np.maximum(1.0 - opacity, 0.0002))[:, :, None]
-    return sat(shaded + (1.0 - shaded) * extra)
+    extra = change / np.maximum(1.0 - opacity, 0.0002)
+    shaded += (1.0 - shaded) * cv.merge([extra] * 4)
+    return np.clip(shaded, 0, 1, out=shaded)
 
 
 def coating(plane, n):
@@ -259,7 +260,8 @@ def coating(plane, n):
     tint = cv.merge(
         [np.maximum(0.77 * warm, cold), 0.29 * warm + 0.67 * cold, np.maximum(warm, 0.27 * cold), a]
     )
-    shaded += tint * (1.0 - shaded[:, :, 3:])
+    tint *= cv.merge([1.0 - shaded[:, :, 3]] * 4)
+    shaded += tint
     rx = np.sin(x * 0.149 + y * 0.41 + n * 0.34) + 0.48 * np.cos(y * 1.55 + x * 0.31 + n * 0.85)
     ry = np.sin(x * 0.45 - y * 0.16 - n * 0.23) + 0.44 * np.sin(x * 1.5 - y * 0.45)
     noise = np.random.default_rng(5678 + n).standard_normal(
@@ -275,6 +277,6 @@ def coating(plane, n):
     shaded = cv.remap(shaded, x + amplitude * 0.71 * rx, y + amplitude * 0.74 * ry, cv.INTER_LINEAR)
     if n > 75:
         # Preserve the thin, straight blackletter stems under the soft light.
-        crisp = plane[:, :, None]
+        crisp = cv.merge([plane] * 4)
         shaded += crisp * (1 - shaded) * 0.53
     return expose(sat(cv.GaussianBlur(shaded, (0, 0), 0.55 * s)), d, n)

@@ -4,6 +4,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import warnings
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -23,13 +24,11 @@ def write_png(path, image):
     path.write_bytes(data.tobytes())
 
 
-def ffmpeg_options(path):
-    if path.suffix.lower() == ".mov":
-        return 4, ["-c:v", "qtrle", "-pix_fmt", "argb", "-g", "30", "-movflags", "+faststart"]
-    if path.suffix.lower() == ".mp4":
-        return 3, [
-            "-vf",
-            "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
+def _codec(encoder):
+    if encoder == "nvenc":
+        return ["-c:v", "h264_nvenc", "-preset", "p4", "-rc", "vbr", "-cq", "14", "-b:v", "0"]
+    if encoder == "x264":
+        return [
             "-c:v",
             "libx264",
             "-threads",
@@ -38,6 +37,59 @@ def ffmpeg_options(path):
             "fast",
             "-crf",
             "14",
+            "-keyint_min",
+            "12",
+            "-sc_threshold",
+            "0",
+        ]
+    raise ValueError("encoder 须为 auto、nvenc 或 x264")
+
+
+def select_encoder(encoder, width, height):
+    if encoder not in ("auto", "nvenc"):
+        return encoder
+    # An FFmpeg build can list NVENC even when the driver or encoder is unavailable.
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-nostdin",
+        "-f",
+        "lavfi",
+        "-i",
+        f"color=size={width}x{height}:rate={FPS}",
+        "-frames:v",
+        "1",
+        *_codec("nvenc"),
+        "-g",
+        "12",
+        "-bf",
+        "0",
+        "-f",
+        "null",
+        "-",
+    ]
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=15, check=False)
+        if result.returncode == 0:
+            return "nvenc"
+        reason = result.stderr.decode(errors="replace").strip()
+    except subprocess.TimeoutExpired:
+        reason = "编码器检测超时"
+    if encoder == "nvenc":
+        raise RuntimeError(f"NVENC 不可用 {reason}")
+    warnings.warn(f"NVENC 不可用，使用 x264 ({reason})", RuntimeWarning, stacklevel=2)
+    return "x264"
+
+
+def ffmpeg_options(path, encoder="x264"):
+    if path.suffix.lower() == ".mov":
+        return 4, ["-c:v", "qtrle", "-pix_fmt", "argb", "-g", "30", "-movflags", "+faststart"]
+    if path.suffix.lower() == ".mp4":
+        return 3, [
+            "-vf",
+            "scale=in_range=full:out_range=tv:out_color_matrix=bt709,format=yuv420p",
+            *_codec(encoder),
             "-colorspace",
             "bt709",
             "-color_primaries",
@@ -46,10 +98,6 @@ def ffmpeg_options(path):
             "bt709",
             "-g",
             "12",
-            "-keyint_min",
-            "12",
-            "-sc_threshold",
-            "0",
             "-bf",
             "0",
             "-movflags",
@@ -59,12 +107,15 @@ def ffmpeg_options(path):
 
 
 @contextmanager
-def writer(target, width=WIDTH, height=HEIGHT):
+def writer(target, width=WIDTH, height=HEIGHT, *, encoder="auto"):
     """Write 8-bit straight BGRA to lossless MOV or opaque BGR to H.264 MP4."""
     path = Path(target).resolve()
-    channels, args = ffmpeg_options(path)
     if not shutil.which("ffmpeg"):
         raise FileNotFoundError("请将 FFmpeg 加入 PATH。单帧和 PNG 序列不需要 FFmpeg。")
+    if path.suffix.lower() == ".mp4":
+        encoder = select_encoder(encoder, width, height)
+        print(f"MP4  {encoder}", flush=True)
+    channels, args = ffmpeg_options(path, encoder)
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(
         prefix=".render-", suffix=path.suffix, dir=path.parent, delete=False

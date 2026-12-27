@@ -10,14 +10,14 @@ from .paint import (
     ROWS,
     TOP,
     WIDTH,
-    grid,
-    kernel,
     blur,
     ease,
+    grid,
+    kernel,
     offset,
-    over,
     put,
     sat,
+    screen,
     spectral,
 )
 from .profile import coating
@@ -30,6 +30,7 @@ def diamonds(x, y, dx, dy):
     return np.minimum(d, dx - d)
 
 
+@lru_cache(maxsize=1)
 def closing(f, scale=1):
     X, Y, _, _ = grid(scale)
     n = f.n
@@ -137,7 +138,8 @@ def shattered(surface, plane, f):
     alpha = sat(blur(face, 1.35 * s) + z + k)
     sheen = (0.15 + 0.85 * (slant > 0).astype("f")) * k
     rgb = [
-        np.minimum(alpha, sat(blur(c * visible, 1.65 * s) + z + sheen + edge * 0.055)) for c in colors
+        np.minimum(alpha, sat(blur(c * visible, 1.65 * s) + z + sheen + edge * 0.055))
+        for c in colors
     ]
     surface[:] = cv.merge([*rgb, alpha])
 
@@ -147,7 +149,9 @@ def burst_maps(s=1):
     _, _, U, V = grid(s)
     x, y = U, V + 43
     theta = np.arctan2(y, x)
-    streak = 0.15 * np.sin(theta * 58.7) + 0.18 * np.sin(theta * 41.8) + 0.06 * np.sin(theta * 155.9)
+    streak = (
+        0.15 * np.sin(theta * 58.7) + 0.18 * np.sin(theta * 41.8) + 0.06 * np.sin(theta * 155.9)
+    )
     rays = np.exp(-np.square(y / (154 + np.clip(streak, -0.4, 0.4) * 120)) - (x / 595) ** 2)
     path = np.exp(-np.square((y - 24) / 82) - (x / 880) ** 2)
     # Radially dispersed white fan. No character/scene animation is baked in.
@@ -170,7 +174,9 @@ def flash(layer, f, calibrated=True, width=1.0):
     # Roll off the wide flare at both edges of the offscreen working band.
     feather = ease((Y - 320) / 88) * ease((960 - Y) / 80)
     if calibrated:
-        field = sat(cv.resize(gains()[f.n - 31], (WIDTH * s, ROWS * s), interpolation=cv.INTER_CUBIC))
+        field = sat(
+            cv.resize(gains()[f.n - 31], (WIDTH * s, ROWS * s), interpolation=cv.INTER_CUBIC)
+        )
         if width < 1.0:
             # Preserve the fan but tie the near-field glare to the new line of text.
             scale = 0.14 + 0.86 * width
@@ -202,16 +208,16 @@ def flash(layer, f, calibrated=True, width=1.0):
             sat((b * 0.71 + offset(b, 6 * s) * 0.337) * w + 1.18 * g0 + iris * 0.54) * feather,
             sat((g * w + g0) * (1.0 - 0.52 * caustic)) * feather,
             sat(
-                (r * 0.75 + offset(r, -7 * s) * 0.25) * w + 0.89 * g0 + (caustic - 0.32 * iris) * 0.57
+                (r * 0.75 + offset(r, -7 * s) * 0.25) * w
+                + 0.89 * g0
+                + (caustic - 0.32 * iris) * 0.57
             )
             * feather,
         ]
         if 39 <= f.n <= 43:
             spectral(layer, rays)
         else:
-            alpha = np.maximum.reduce(rays)
-            layer[:, :, :3] += (1 - layer[:, :, :3]) * cv.merge(rays)
-            layer[:, :, 3] += (1 - layer[:, :, 3]) * alpha
+            screen(layer, rays)
         return
     a = sat((fan * 0.95 + path * 0.78 + air * 0.18) * power) * feather
     spectral(
@@ -248,13 +254,20 @@ def normal(layer, plane, f, calibrated=True, sharpness=0.0):
         if 44 <= n < 89:
             wide = sat(blur(plane, 31 * s) * p * 1.02)
             put(layer, wide, (1.0, 0.796, 0.878))
-            bright[:, :, :3] = np.minimum(
-                bright[:, :, 3:], bright[:, :, :3] * (1.0 + 0.045 * min(1.0, p))
-            )
+            b, g, r, alpha = cv.split(bright)
+            for c in (b, g, r):
+                c *= 1.0 + 0.045 * min(1.0, p)
+                np.minimum(c, alpha, out=c)
+            cv.merge([b, g, r, alpha], dst=bright)
         if n >= 242:
             erosion = closing(f, s)
             bright *= erosion[:, :, None]
-        layer[:] = over(layer, bright)
+        if 44 <= n < 89:
+            # Only the wide glow above precedes this pass on a clean title layer.
+            layer *= cv.merge([1 - bright[:, :, 3]] * 4)
+            layer += bright
+        else:
+            layer[:] = bright
         return
     if n >= 242:
         plane = plane * closing(f, s)
@@ -322,6 +335,20 @@ def resolve_ink(layer, plane, f, sharpness):
     band += core[:, :, None] * (1.0 - band)
 
 
+@lru_cache(maxsize=1)
+def _beam(s, span):
+    # The spike geometry is fixed for F079–F248. Sparkle and opacity still vary.
+    _, Y, U, _ = grid(s)
+    x = np.abs(U)
+    y = np.abs(Y[324 * s : 588 * s] - 776.0)
+    ray = np.exp(-x / (6.0 * span) - y / (21.5 * span))
+    cross = np.exp(-((x / (13 * span)) ** 0.81) - (y / (9 * span)) ** 1.04)
+    beam = np.exp(-((x / (115 * span)) ** 2) - (y / (6.4 * span)) ** 1.76)
+    sides = np.exp(-0.5 * ((x - 40) / 9.4) ** 2 - (y / 14.8) ** 2)
+    glare = np.exp(-((x / 71) ** 2) - (y / 24.0) ** 2)
+    return sat(cross * 2.41 + ray * 3.75 + 0.68 * beam), beam, sides, glare
+
+
 def ruler(layer, f):
     """The centre flares before the horizontal beam and survives its decay."""
     if not f.line:
@@ -384,15 +411,11 @@ def ruler(layer, f):
         (274, 0.14),
         (278, 0),
     )
-    ray = np.exp(-x / (6.0 * span) - y / (21.5 * span))
-    cross = np.exp(-((x / (13 * span)) ** 0.81) - (y / (9 * span)) ** 1.04)
-    beam = np.exp(-((x / (115 * span)) ** 2) - (y / (6.4 * span)) ** 1.76)
-    sides = np.exp(-0.5 * ((x - 40) / 9.4) ** 2 - (y / 14.8) ** 2)
-    glare = np.exp(-((x / 71) ** 2) - (y / 24.0) ** 2)
+    core, beam, sides, glare = _beam(s, span)
     halo = fog * f.line + (0.3 * glare + 0.28 * sides) * bloom
     put(layer, sat(halo), (1.0, 0.715, 0.937))
     # Saturate before fading to keep the tail slim, well into F280.
-    core = sat(cross * 2.41 + ray * 3.75 + 0.68 * beam) * peak
+    core = core * peak
     brightness = ramp(
         n,
         (44, 0),

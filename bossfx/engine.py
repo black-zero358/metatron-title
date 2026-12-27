@@ -5,11 +5,23 @@ from functools import cached_property
 import cv2 as cv
 import numpy as np
 
-from .letters import SUBTITLE, TITLE, title_mask, typeset, small_ink
-from .impact import impact
 from .decay import decay
-from .optics import flash, normal, ruler, shattered, resolve_ink
-from .paint import BOTTOM, DATA, HEIGHT, ROWS, TOP, WIDTH, project, stamp, straight, raster_scale
+from .impact import impact
+from .letters import SUBTITLE, TITLE, small_ink, title_mask, typeset
+from .material import Accelerator
+from .optics import flash, normal, resolve_ink, ruler, shattered
+from .paint import (
+    BOTTOM,
+    DATA,
+    HEIGHT,
+    ROWS,
+    TOP,
+    WIDTH,
+    project,
+    raster_scale,
+    stamp,
+    straight,
+)
 from .prism import illuminate, ridges
 from .rays import scatter
 from .stars import glints
@@ -29,12 +41,14 @@ class Title:
         line=True,
         resolution="1080p",
         sharpness=None,
+        device="cpu",
     ):
         s = self.scale = raster_scale(resolution)
         self.width, self.height = WIDTH * s, HEIGHT * s
         self.sharpness = float(s - 1 if sharpness is None else sharpness)
         if not 0 <= self.sharpness <= 2:
             raise ValueError("sharpness 必须在 0 到 2 之间")
+        self.accel = Accelerator(device)
         self.title = title
         self.subtitle = subtitle
         self.caption = caption
@@ -82,7 +96,7 @@ class Title:
         layer = np.zeros((ROWS * self.scale, self.width, 4), "f")
         normal(layer, self._image(1.0), sample(150), self.calibrated)
         if self.reference and self.calibrated:
-            decay(layer, self._image(1.0), 150)
+            decay(layer, self._image(1.0), 150, self.accel)
         resolve_ink(layer, self._image(1.0), sample(150), self.sharpness)
         return layer
 
@@ -103,7 +117,7 @@ class Title:
                     flash(a, t, self.calibrated, self.flash_width)
                     scatter(a, n)
                 if n < 31 and self.calibrated:
-                    illuminate(a, base, n, self.sharpness)
+                    illuminate(a, base, n, self.sharpness, self.accel)
                     if not self.reference:
                         # Keep unfamiliar strokes legible in the refracted material.
                         split = np.zeros_like(a)
@@ -116,7 +130,7 @@ class Title:
                     if self.calibrated and 31 <= n <= 34:
                         # Lingering dark facets during the rapid contraction.
                         fragments = np.zeros_like(a)
-                        illuminate(fragments, base, n, self.sharpness)
+                        illuminate(fragments, base, n, self.sharpness, self.accel)
                         w = (0.94, 0.86, 0.76, 0.69)[n - 31]
                         if not self.reference:
                             w *= 0.48
@@ -126,15 +140,15 @@ class Title:
                     scatter(a, n)
                 if self.calibrated and self.reference and (self.burst or n >= 85):
                     if 44 <= n <= 64:
-                        impact(a, base, n)
+                        impact(a, base, n, self.accel)
                     elif 65 <= n < 74:
                         bright = a.copy()
-                        impact(bright, base, n)
-                        decay(a, base, n)
+                        impact(bright, base, n, self.accel)
+                        decay(a, base, n, self.accel)
                         k = (n - 64) / 10.0
                         cv.addWeighted(a, k, bright, 1 - k, 0.0, dst=a)
                     elif 74 <= n < 282:
-                        decay(a, base, n)
+                        decay(a, base, n, self.accel)
                 resolve_ink(a, base, t, self.sharpness)
         if 13 <= n <= 31 and self.title.strip():
             ridges(a, n, self._image(t.zoom))

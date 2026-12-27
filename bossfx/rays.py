@@ -5,7 +5,7 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
-from .paint import ROWS, TOP, WIDTH, grid, ease, offset, sat
+from .paint import ROWS, TOP, WIDTH, ease, grid, offset, sat, screen
 from .timeline import ramp
 
 
@@ -35,10 +35,7 @@ def stripe(dst, left, right, intercept, slope, spread, opacity, feather):
             w * (np.exp(-0.5 * (d - phase) ** 2) + 0.24 * np.exp(-0.125 * (d - phase * 2) ** 2))
         )
 
-    tint = cv.merge([band(-0.45), band(-0.06), band(0.34)])
-    area = dst[ya:yb, xa:xb]
-    area[:, :, :3] += (1.0 - area[:, :, :3]) * tint
-    area[:, :, 3] += (1.0 - area[:, :, 3]) * np.max(tint, axis=2)
+    screen(dst[ya:yb, xa:xb], [band(-0.45), band(-0.06), band(0.34)])
 
 
 @lru_cache(maxsize=2)
@@ -55,7 +52,7 @@ def rays(s=1):
     env = np.exp(-(((V + 101) / 115.0) ** 2) - (U / 619.0) ** 4) * ease((-V - 3) / 81.0)
     env *= ease(np.abs(U) / 156) * ease((Y - TOP) / 87)
     spark = cv.GaussianBlur(env * energy, (0, 0), 1.82 * s)
-    return cv.merge([spark, offset(spark, -1.4 * s), offset(spark, 2.4 * s)])
+    return spark, offset(spark, -1.4 * s), offset(spark, 2.4 * s)
 
 
 def scatter(layer, n):
@@ -73,10 +70,7 @@ def scatter(layer, n):
         (68, 0),
     )
     if k:
-        rgb = rays(layer.shape[1] // WIDTH) * k
-        alpha = np.max(rgb, axis=2)
-        layer[:, :, :3] += rgb * (1.0 - layer[:, :, :3])
-        layer[:, :, 3] += (1.0 - layer[:, :, 3]) * alpha
+        screen(layer, [plane * k for plane in rays(layer.shape[1] // WIDTH)])
     if n < 40:
         return
     top = ramp(

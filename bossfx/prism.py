@@ -8,7 +8,8 @@ from functools import lru_cache
 import cv2 as cv
 import numpy as np
 
-from .paint import DATA, WIDTH, blur, ease, sat, kernel
+from .material import predict
+from .paint import DATA, WIDTH, blur, ease, kernel
 from .timeline import ramp
 
 
@@ -26,55 +27,55 @@ def _stencil(ink, s):
     return cv.copyMakeBorder(blur(ink, 1.5 * s), 32 * s, 32 * s, 96 * s, 96 * s, cv.BORDER_CONSTANT)
 
 
-def features(ink, n, y, x, padded=None):
+def features(ink, n, y, x, padded=None, *, xp=np):
     """Local ink samples and phases of the two crossing lattice directions."""
     s = ink.shape[1] // WIDTH
     dx, dy = dimensions(n)
     xx = (x.astype("f") + 0.5) * np.float32(2 * np.pi / (dx * s))
     yy = (y.astype("f") + 0.5) * np.float32(2 * np.pi / (dy * s))
-    q = [np.sin(xx), np.cos(xx), np.sin(yy), np.cos(yy)]
+    q = [xp.sin(xx), xp.cos(xx), xp.sin(yy), xp.cos(yy)]
     for phase in (xx + yy, xx - yy):
         for k in (1, 2, 4, 8):
-            q.extend((np.sin(phase * k), np.cos(phase * k)))
+            q.extend((xp.sin(phase * k), xp.cos(phase * k)))
     # Signed distances to ink in a row, sampled along the refraction axis.
     k = 1.16 if n < 18 else 1.0 if n < 27 else 0.8
     if padded is None:
         padded = _stencil(ink, s)
     yp = y + 32 * s
-    xp = x + 96 * s
+    xpad = x + 96 * s
     for i in range(-54, 55, 4):
-        q.append(padded[yp, xp + round(i * k) * s])
+        q.append(padded[yp, xpad + round(i * k) * s])
     for j in (-12, -5, 5, 12):
         for i in (-30, -15, 0, 15, 30):
-            q.append(padded[yp + j * s, xp + round(i * k) * s])
+            q.append(padded[yp + j * s, xpad + round(i * k) * s])
     # A slightly larger horizontal footprint resolves the tails of the split.
     for i in (-76, -68, -61, 61, 68, 76):
-        q.append(padded[yp, xp + i * s])
+        q.append(padded[yp, xpad + i * s])
     for i in (0, 8, -8, 24, -24, 48):
-        q.append(padded[yp, xp + i * s])
+        q.append(padded[yp, xpad + i * s])
     # Edge slopes around each spectral lobe and the repeated diamond corners.
     for j in (-4, 4):
         for i in (-20, -12, -6, 6, 12, 20):
-            q.append((padded[yp + j * s, xp + i * s] - padded[yp, xp + i * s]) * 0.75)
+            q.append((padded[yp + j * s, xpad + i * s] - padded[yp, xpad + i * s]) * 0.75)
     for phase in (xx + yy, xx - yy):
-        q.append(np.arcsin(np.cos(phase)))
-        q.append(np.arcsin(np.sin(phase)))
+        q.append(xp.arcsin(xp.cos(phase)))
+        q.append(xp.arcsin(xp.sin(phase)))
     # The lens splits differently at the optical axis and on its periphery.
     # Phase alone aliases the left, centre and right exposures together.
     u = (x.astype("f") - (960 * s - 0.5)) / (960.0 * s)
     v = (y.astype("f") - (340 * s - 0.5)) / (350.0 * s)
-    q.extend((u, v, u * u, v * v, u * v, np.abs(u), np.abs(v), np.exp(-6.0 * u * u)))
+    q.extend((u, v, u * u, v * v, u * v, xp.abs(u), xp.abs(v), xp.exp(-6.0 * u * u)))
     for j in (-25, 25):
         for i in (-52, -36, -18, 0, 18, 36, 52):
-            q.append(padded[yp + j * s, xp + i * s])
+            q.append(padded[yp + j * s, xpad + i * s])
     for j in (-18, 18):
         for i in (-42, -26, -10, 10, 26, 42):
-            q.append(padded[yp + j * s, xp + i * s])
+            q.append(padded[yp + j * s, xpad + i * s])
     for i in (-8, -4, -2, 2, 4, 8):
-        q.append(padded[yp + i * s, xp])
+        q.append(padded[yp + i * s, xpad])
     for phase in (xx * 0.5, yy * 0.5, (xx + yy) * 0.5, (xx - yy) * 0.5):
-        q.extend((np.sin(phase), np.cos(phase)))
-    return np.stack(q, axis=1)
+        q.extend((xp.sin(phase), xp.cos(phase)))
+    return xp.stack(q).T
 
 
 @lru_cache(maxsize=22)
@@ -83,28 +84,18 @@ def weights(n):
         return [(bank[f"w{n}_{j}"].astype("f"), bank[f"b{n}_{j}"].astype("f")) for j in range(4)]
 
 
-def forward(feat, params):
-    feat = np.ascontiguousarray(feat[:, : params[0][0].shape[0]])
-    for i, (w, b) in enumerate(params):
-        feat = feat @ w
-        feat += b
-        if i < 3:
-            np.maximum(0.0, feat, out=feat)
-    return sat(feat)
-
-
-def illuminate(img, ink, n, sharpness=0.0):
+def illuminate(img, ink, n, sharpness=0.0, accel=None):
     s = ink.shape[1] // WIDTH
     padded = _stencil(ink, s)
     params = weights(n)
     sy, sx = np.where(support(ink, n))
     sy = sy.astype(np.int32)
     sx = sx.astype(np.int32)
-    for a in range(0, len(sy), 80000):
-        y, x = sy[a : a + 80000], sx[a : a + 80000]
-        b = forward(features(ink, n, y, x, padded), params)
-        b[:, :3] = np.minimum(b[:, :3], b[:, 3:4])
-        img[y, x] = b
+
+    def build(xp, y, x, pad):
+        return features(ink, n, y, x, pad, xp=xp)
+
+    img[:] = predict(accel, img.shape, sy, sx, params, build, (padded,), 80000)
     img *= ease((img[:, :, 3:4] - 0.045) / 0.22)
     # Very slight low-pass footage response on hard spectral transitions.
     img[:] = blur(img, 0.62 * s / (1 + 0.45 * sharpness))
