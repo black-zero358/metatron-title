@@ -16,3 +16,4 @@
 - [4K 输出](docs/uhd.md) 记录 --4k、--sharpness 和原生空间采样。4K 交付物在 output/4K/，用 tools/uhd.py 重建，tools/check_uhd.py 生成 [4K 校验](docs/uhd.json)。
 - 使用 uv run python -m unittest discover -s tests -v 测试。输出在 output/，拉帘模式额外需要 viewer/Pair.mp4。
 - [渲染加速](docs/performance.md) 记录 CUDA 可选依赖、NVENC、一次渲染双输出及实测。对照原 CPU 像素时用 --device cpu，GPU 回归测试设置 BOSSFX_TEST_CUDA=1。
+- 泛式版对照从原片 01:53.000 起取 5.20 秒，30 fps 重帧到 60 fps，与永恒超验统辖矩阵-预览.mp4 各取第 390 至 929 行上下拼接。两份输入均为 1080p，成片在 output/4K/永恒超验统辖矩阵-同步对比.mp4。
