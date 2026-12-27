@@ -17,3 +17,4 @@
 - 使用 uv run python -m unittest discover -s tests -v 测试。输出在 output/，拉帘模式额外需要 viewer/Pair.mp4。
 - [渲染加速](docs/performance.md) 记录 CUDA 可选依赖、NVENC、一次渲染双输出及实测。对照原 CPU 像素时用 --device cpu，GPU 回归测试设置 BOSSFX_TEST_CUDA=1。
 - 泛式版对照从原片 01:53.000 起取 5.20 秒，30 fps 重帧到 60 fps，与永恒超验统辖矩阵-预览.mp4 各取第 390 至 929 行上下拼接。两份输入均为 1080p，成片在 output/4K/永恒超验统辖矩阵-同步对比.mp4。
+- README 和 4K 文档使用 docs/media/ 里的预览图、动图及 [samples-v1 发布附件](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1)。公开链接不得指向本地 output/。打包时包含预览图，MOV、MP4 和序列包单独发布。

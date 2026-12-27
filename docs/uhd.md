@@ -1,6 +1,6 @@
 # 原生 4K 字效
 
-[4K 视频预览](../output/4K/Isolated.mp4) · [定格笔画对比](../output/4K/Sharpness.png) · [十组关键帧](../output/4K/Keyframes.png) · [检查结果](uhd.json)
+[4K 视频预览](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-Isolated.mp4) · [定格笔画对比](media/Sharpness.png) · [十组关键帧](media/Keyframes.png) · [检查结果](uhd.json)
 
 ## 使用
 

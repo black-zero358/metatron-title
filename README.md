@@ -1,16 +1,34 @@
 # Boss 名称动效 · 逐帧复现
 
-Git 仓库和源码包不含 `output/` 和 `viewer/Pair.mp4`。仅渲染字效可直接使用下文命令。要使用播放器，请先复制对应的成片，或按 [1080p 对照流程](docs/checks.md#重新运行) 和 [4K 输出说明](docs/uhd.md) 生成。
+将自定义主标题和副标题渲染成透明动画，支持 1080p 和原生 4K。字形从彩色碎片中聚合，经过反相和闪光后定格，最后沿菱形网格消散。
 
-双击 [index.html](index.html) 在本地查看。默认停在 F135，按空格从开头播放。开头包含短暂强闪，可以先用方向键逐帧看。
+![永恒超验统辖矩阵 · 全域监护者，中文换字示范定格](docs/media/hero.jpg)
 
-**3840 × 2160 或 1920 × 1080，60 fps，312 帧，5.20 秒，无音频。** 原片范围为 01:49.800 至 01:55.000，结束点不包含在内。全部帧号从零开始。F000 对应原片 01:50.000、第 6600 帧，也是导出文件中索引为 12 的画面。导出第一帧为 F-12，最后一帧为 F299。
+## 示范与对比
+
+**[下载示范视频](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Demo.mp4)** · **[下载同步对比](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Compare.mp4)** · [全部素材](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1)
+
+两段中文示例均为 1080p、60 fps、5.20 秒，无音频。**开头有短暂强闪。** 对比视频上方是泛式版原片，下方是本项目渲染的深蓝底字效。
+
+<details>
+<summary>展开观看两段动图预览（20 fps，含强闪）</summary>
+
+| 中文换字示范 | 原片与复现同步对比 |
+| :---: | :---: |
+| ![永恒超验统辖矩阵的入场、定格与退场](docs/media/demo.webp) | ![上方为泛式版原片，下方为渲染结果](docs/media/compare.webp) |
+| [示范 MP4 · 2.6 MB](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Demo.mp4) | [对比 MP4 · 9.1 MB](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Compare.mp4) |
+
+</details>
 
 ## 4K 输出
 
-[透明标题 MOV](output/4K/BossTitle.mov) · [透明 PNG 序列](output/4K/BossTitle-frames.zip) · [深蓝底预览](output/4K/Isolated.mp4) · [透明定格](output/4K/Title.png) · [锐度对比](output/4K/Sharpness.png) · [十组关键帧](output/4K/Keyframes.png)
+下列素材使用默认英文标题。剪辑时可直接下载透明 MOV，逐帧处理可选 PNG 序列。
 
-在播放器中切换 **1080p 字效** 和 **4K 字效**，会保留当前帧号、倍率和放大位置。使用 2× 或 4× 放大笔画，拖动画面平移，双击还原。下方「素材」可以独立切换下载分辨率。原片和带原片的对照视图保持 1080p。
+| 用途 | 文件 |
+| --- | --- |
+| 透明图层 | [透明标题 MOV · 1.03 GB](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle.mov) · [透明 PNG 序列 · 555 MB](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle-frames.zip) |
+| 观看效果 | [深蓝底预览 MP4 · 13.1 MB](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-Isolated.mp4) · [透明定格](docs/media/Title.png) |
+| 查看细节 | [锐度对比](docs/media/Sharpness.png) · [十组关键帧](docs/media/Keyframes.png) |
 
 在项目根目录运行 `uv run render.py --4k`，默认写入 `output/4K/Custom.mov`。先用 `--frame 135` 检查定格再渲染整段，可以节省时间。
 
@@ -22,23 +40,31 @@ Git 仓库和源码包不含 `output/` 和 `viewer/Pair.mp4`。仅渲染字效�
 
 ## 对照原片
 
-- [上下对照](output/Compare.mp4) 同帧显示原片在上、复现在下，两边各取原画面第 390 至 929 行。看 F013 至 F045，尤其留意 F040 → F041、F044 → F045 的跳变。
-- 播放器的「拉帘对照」左侧是原片，右侧是复现。两幅画面来自同一视频帧，拖动分界线查看差异。可放大 2 倍或 4 倍，放大后拖动画面平移。
-- [纯字效](output/Isolated.mp4) 显示主标题层在深蓝底上的效果。[完整合成](output/Preview.mp4) 显示三层叠回估算背景的效果。[定格对照](output/Still.png) 和 [透明定格](output/Title.png) 取自 F135。
-- 按 **← / →** 逐帧移动，按住 **Shift** 一次移动十帧。输入相对帧号并回车也能定位。**Home / End** 到首尾，**F** 切换全屏。支持 0.1、0.25、0.5 和 1 倍速。
+默认英文标题覆盖原片 01:49.800 至 01:55.000，结束点不包含在内。F000 对应原片 01:50.000（第 6600 帧），在导出文件中索引为 12。导出范围为 F-12 至 F299，共 312 帧。
+
+- [上下对照 MP4](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Compare.mp4) 将原片放在上方、复现放在下方，各取第 390 至 929 行。可重点看 F040 → F041 的反相缩放和 F044 → F045 的曝光变化。
+- [纯字效 MP4](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Isolated.mp4) 使用深蓝底。[完整合成 MP4](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Preview.mp4) 将三个图层叠回估算背景。另有 F135 的[定格对照](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Still.png)和[透明定格](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Title.png)。
+
+### 本地逐帧播放
+
+只看示范和对比，展开上方动图或下载 MP4 即可。要在本机逐帧查看，先下载仓库，再将上面的「上下对照 MP4」和「定格对照」分别保存为 `output/Compare.mp4` 和 `output/Still.png`，双击打开 [index.html](index.html)。其他 1080p 文件也去掉 `1080p-` 前缀放入 `output/`，4K 文件去掉 `4K-` 前缀放入 `output/4K/`。
+
+- 播放器默认停在 F135。按 **空格** 从头播放，用 **← / →** 逐帧移动，按住 **Shift** 一次移动十帧。**Home / End** 跳到首尾，**F** 切换全屏。
+- 切换 1080p 和 4K 字效时保留帧号、倍率和查看位置。可放大 2 倍或 4 倍，拖动画面平移，双击还原。
+- 拉帘模式另需本地生成 `viewer/Pair.mp4`，左右分别显示原片和复现。详见 [1080p 对照流程](docs/checks.md#重新运行) 和 [4K 输出说明](docs/uhd.md)。
 
 ## 在剪辑软件里使用
 
-通常只需要 [4K 透明标题](output/4K/BossTitle.mov) 或 [1080p 透明标题](output/BossTitle.mov)。如要还原完整排版，把三个文件起点对齐，按下表从上到下放置。在 60 fps 时间线上使用原速，透明通道选择 **Straight / 直通 / 非预乘**，混合模式选择正常。
+通常只需要 [4K 透明标题](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle.mov) 或 [1080p 透明标题](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-BossTitle.mov)。如要还原完整排版，把三个文件起点对齐，按下表从上到下放置。在 60 fps 时间线上使用原速，透明通道选择 **Straight / 直通 / 非预乘**，混合模式选择正常。
 
 | 4K | 1080p | 内容 | 有非零透明度的帧 |
 | --- | --- | --- | --- |
-| [Caption.mov](output/4K/Caption.mov) | [Caption.mov](output/Caption.mov) | 最下方单独出现的双行小字 | F-02 至 F250 |
-| [BossTitle.mov](output/4K/BossTitle.mov) | [BossTitle.mov](output/BossTitle.mov) | 星芒、主名称、水平光线和线下副标题 | F004 至 F291 |
-| [Shade.mov](output/4K/Shade.mov) | [Shade.mov](output/Shade.mov) | 可选的蓝紫色暗底，适合明亮背景 | F033 至 F290 |
+| [Caption.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-Caption.mov) | [Caption.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Caption.mov) | 最下方单独出现的双行小字 | F-02 至 F250 |
+| [BossTitle.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle.mov) | [BossTitle.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-BossTitle.mov) | 星芒、主名称、水平光线和线下副标题 | F004 至 F291 |
+| [Shade.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-Shade.mov) | [Shade.mov](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-Shade.mov) | 可选的蓝紫色暗底，适合明亮背景 | F033 至 F290 |
 | 自己的素材 | 自己的素材 | 原始背景画面 | 自定 |
 
-每组的三个 MOV 都采用 QuickTime Animation（QTRLE）无损编码，8 位 ARGB。部分普通播放器会把透明区域显示为黑色。也可解压主标题透明 PNG 序列 [4K](output/4K/BossTitle-frames.zip) 或 [1080p](output/BossTitle-frames.zip)，选择 06588.png 作为序列第一帧，以 60 fps 导入。包括开头和结尾的全透明帧，共 312 张。
+每组的三个 MOV 都采用 QuickTime Animation（QTRLE）无损编码，8 位 ARGB。部分普通播放器会把透明区域显示为黑色。也可解压主标题透明 PNG 序列 [4K](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle-frames.zip) 或 [1080p](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-BossTitle-frames.zip)，选择 06588.png 作为序列第一帧，以 60 fps 导入。包括开头和结尾的全透明帧，共 312 张。
 
 ## 改字或输出指定帧
 
@@ -67,5 +93,3 @@ uv run render.py --help
 原片只有合成画面。程序按原片帧号逐帧绘制，主字形、彩色折射、瞬时曝光、星芒和退场遮罩都可以独立计算。部分光学参数由原片拟合，默认小字在 1080p 使用两张实测蒙版，在 4K 使用为这段标题重绘的字形轮廓。强光下的颜色和透明度、极细的碎片边缘、被字挡住的背景均有估计误差。帧号对齐不表示成片与原片像素完全相同。
 
 [逐帧参数表](docs/frames.csv) · [实现与时间线](docs/method.md) · [如何复核](docs/checks.md) · [逐帧差异记录](docs/validation.csv) · [验证汇总](docs/validation.json)
-
-源码压缩包仅包含程序、资源、文档和播放器代码。若只解压源码包，先用上面的命令导出字效。需要带原片对照的本地播放器时，按复核说明生成对应的视频文件。

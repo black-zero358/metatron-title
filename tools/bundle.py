@@ -1,4 +1,4 @@
-"""Build a portable source-only release. Do not include footage, caches or environments."""
+"""Bundle the source and README previews, excluding full videos, caches and environments."""
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -28,6 +28,11 @@ def build():
     ]
     for folder in ("bossfx", "tools", "tests"):
         files.extend((ROOT / folder).glob("*.py"))
+    files.extend(
+        f
+        for f in (ROOT / "docs/media").iterdir()
+        if f.is_file() and f.suffix in {".png", ".jpg", ".webp"}
+    )
     for folder in ("docs", "assets"):
         files.extend(
             f
