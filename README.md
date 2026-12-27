@@ -4,6 +4,12 @@
 
 ![永恒超验统辖矩阵 · 全域监护者，中文换字示范定格](docs/media/hero.jpg)
 
+**[打开在线动效编辑器](https://metatron-title.pages.dev/)** · [使用与部署说明](docs/web.md)
+
+直接在浏览器里换字、调整布局、拖动时间轴。副标题、分隔线、光点、中心十字和入退场特效都能单独开关。可导出带背景的 MP4、透明 MOV、PNG 序列或当前帧。入场含短暂强闪，可以在「特效」里关闭「曝光闪光」。
+
+网页版沿用项目的逐帧参数，在浏览器里重绘光效。需要原有的拟合渲染和 QTRLE 透明视频时，使用下方 Python 命令。
+
 ## 示范与对比
 
 **[下载示范视频](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Demo.mp4)** · **[下载同步对比](https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Compare.mp4)** · [全部素材](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1)

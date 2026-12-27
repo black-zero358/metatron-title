@@ -17,3 +17,6 @@ cuda = [
     "nvidia-cuda-nvrtc-cu12>=12.9",
     "nvidia-cuda-runtime-cu12>=12.9",
 ]
+web = [
+    "brotli>=1.2.1",
+]
