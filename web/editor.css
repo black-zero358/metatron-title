@@ -171,6 +171,62 @@ dialog p{padding:16px 0}
 #message{font-size:13px;color:#ccbbff}
 .buttons{justify-content:flex-end;gap:10px;margin-top:18px}
 progress{accent-color:var(--accent);width:100%}
+#output{max-height:94dvh;overscroll-behavior:contain}
+#output:has(#native:not([hidden])){width:min(570px,94vw);padding-block:19px}
+#output a{color:#cfbaff;text-underline-offset:3px}
+#exportModes{margin-top:14px;padding:4px}
+#exportModes button{min-height:32px;font-size:13px}
+#output .mode-note{padding:12px 0 0;color:var(--muted)}
+#samples p{padding:8px 0 0}
+#samples h2{margin-top:20px}
+#samples a{display:flex;justify-content:space-between;align-items:center;background:#282631;border:1px solid #40394f;border-radius:8px;padding:12px;text-decoration:none}
+#samples a:hover{background:#393445}
+#samples svg{width:15px}
+#native{font-size:13px}
+#native p{padding:8px 0 0;line-height:1.55;font-size:12px;color:#adacbf}
+#native code{font-family:Consolas,monospace;overflow-wrap:anywhere}
+#nativeSetup{margin:10px 0;padding:11px 13px;background:#25252e;border-radius:8px}
+#nativeSetup p:first-child{padding-top:0}
+#nativeSetup code{display:block;color:#dbd1f5;margin-top:7px;user-select:all}
+#nativeConnection,.native-head,.native-actions,.native-feedback,.native-checks{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#nativeConnection{margin-top:10px}
+#nativeStatus{flex:1;color:#ffd1a8;overflow-wrap:anywhere}
+#nativeStatus.connected{color:#91dfce}
+#nativeStatus:empty{display:none}
+#nativeConnect{font-size:12px;min-height:30px;padding-inline:10px}
+#nativeOptions{padding:0;border:none;min-inline-size:0;margin:0}
+#nativeOptions:disabled{opacity:.65}
+.native-head{margin-top:12px;padding-top:9px;border-top:1px solid var(--border)}
+.native-head h2{margin-right:auto}
+.native-head button{color:#c9b1ff;font-size:12px;padding:0 5px}
+.native-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:9px}
+.native-row label{display:grid;gap:5px;color:#c4c3d3}
+#native select,#native input:not([type=checkbox]){background:var(--control);width:100%;border:1px solid #373741;height:35px;border-radius:6px;padding:0 9px;color:var(--white)}
+#native input:disabled{opacity:.5}
+#native input::placeholder{color:var(--dim)}
+#native #nativeToken{width:auto;flex:1 1 175px}
+.native-checks{margin-top:12px;gap:10px 18px}
+.native-checks label:has(:disabled){opacity:.5;cursor:default}
+#native #nativeNotice:not(:empty){color:#ffd1a8}
+#native #nativeNotice:empty{display:none}
+#native #nativeDetails,#nativeMessage{color:#cdbaff}
+.native-actions{margin-top:14px;border-top:1px solid var(--border);padding-top:14px}
+.native-actions label{display:flex;align-items:center;gap:7px;margin-right:auto;white-space:nowrap}
+#native #nativeFrame{width:79px}
+#nativeResult:has(progress:not([hidden]),#nativeMessage:not(:empty)){margin-top:12px}
+#nativeMessage{flex:1;overflow-wrap:anywhere}
+#nativeImage{display:block;width:100%;aspect-ratio:16/9;margin-top:10px;border:1px solid #393944;border-radius:7px}
+@media(max-width:500px){
+ #output,#output:has(#native:not([hidden])){padding:15px}
+ #exportModes{gap:1px}
+ .native-row{gap:8px}
+ #native select,#native input:not([type=checkbox]){padding-inline:5px}
+ #nativeSubmit{width:100%}
+ #nativeConnection,#native .native-head{gap:6px}
+ #nativeConnection #nativeStatus:not(.connected){flex-basis:100%;order:1}
+ .native-checks{display:grid;grid-template-columns:repeat(2,1fr)}
+ #samples a{padding:10px;font-size:12px}
+}
 dl{display:grid;grid-template-columns:1fr auto;gap:10px;font-size:13px}
 dd{text-align:right;color:#c8afff}
 #toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:#33313e;color:#f6f6ff;box-shadow:0 6px 16px #0004;padding:10px 16px;border:1px solid #524c66;border-radius:8px;z-index:10;max-width:90vw}
@@ -257,4 +313,6 @@ dd{text-align:right;color:#c8afff}
  #redo{display:none}
  .brand{font-size:15px}
  .brand img{width:21px}
+ #nativeOptions .native-row:has(select){grid-template-columns:1fr}
+ #nativeOptions .native-row:has(select) label{grid-template-columns:86px minmax(0,1fr);align-items:center}
 }

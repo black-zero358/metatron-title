@@ -5,6 +5,7 @@ import {
 } from 'lucide'
 import {Renderer,start,frameEnd,fps,sampleGlyphs} from './scene.js'
 import {defaults,presets,buildPanel,sanitized,syncPanel} from './panel.js'
+import {setupNative} from './native.js'
 
 const $ = sel => document.querySelector(sel)
 const $$ = sel => document.querySelectorAll(sel)
@@ -341,6 +342,7 @@ document.addEventListener('keydown',e=>{
 })
 
 const format=$('#format'), dialog=$('#output')
+const native=setupNative(frameName)
 function exportInfo() {
   const value=format.value, all=!['png','still'].includes(value)
   const out = all ? duration()+' 帧 · 60 FPS · '+(duration()/fps).toFixed(2)+' 秒' : frameName(n)
@@ -356,20 +358,22 @@ format.onchange=exportInfo
 $('#export').onclick=()=>{
   pause()
   exportInfo()
+  native.sync(state,n)
   dialog.showModal()
+  dialog.scrollTop=0
 }
 function closeDialog(d) {
   if (cancel) cancel.abort()
-  else d.close()
+  else if (d!==dialog || !native.cancel()) d.close()
 }
 $$('dialog .close').forEach(btn=>btn.onclick=()=>closeDialog(btn.closest('dialog')))
-dialog.oncancel=e=>{ if(cancel) {e.preventDefault();cancel.abort()} }
+dialog.oncancel=e=>{e.preventDefault();closeDialog(dialog)}
 $('#encode').onsubmit=async e=>{
   e.preventDefault()
   if(cancel) return
   cancel=new AbortController()
-  const progress=$('progress'), msg=$('#message'), kind=format.value
-  const disable=flag=>$$('#encode select,#encode [type="submit"]').forEach(el=>el.disabled=flag)
+  const progress=$('#encode progress'), msg=$('#message'), kind=format.value
+  const disable=flag=>$$('#encode select,#encode [type="submit"],#exportModes button').forEach(el=>el.disabled=flag)
   disable(true)
   progress.hidden=false
   progress.value=0

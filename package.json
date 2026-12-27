@@ -4,8 +4,9 @@
   "type": "module",
   "scripts": {
     "build": "uv run --extra web python -m tools.web_assets && node web/build.mjs",
-    "dev": "pnpm build && uv run python -m http.server 4173 --bind 127.0.0.1 --directory .work/web/dist",
-    "test:web": "pnpm build && node web/test.mjs"
+    "dev": "pnpm build && uv run --extra web python -m tools.web_render",
+    "test:web": "pnpm build && node web/test.mjs",
+    "test:native": "pnpm build && node web/test-native.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

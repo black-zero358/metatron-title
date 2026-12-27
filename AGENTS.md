@@ -19,4 +19,5 @@
 - 泛式版对照从原片 01:53.000 起取 5.20 秒，30 fps 重帧到 60 fps，与永恒超验统辖矩阵-预览.mp4 各取第 390 至 929 行上下拼接。两份输入均为 1080p，成片在 output/4K/永恒超验统辖矩阵-同步对比.mp4。
 - README 和 4K 文档使用 docs/media/ 里的预览图、动图及 [samples-v1 发布附件](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1)。公开链接不得指向本地 output/。打包时包含预览图，MOV、MP4 和序列包单独发布。
 - [Web 编辑器](docs/web.md) 源码在 web/，pnpm build 用 uv 提取帧表、星芒和字形，pnpm test:web 测试。根目录 index.html 仍是原播放对照工具。
-- 通过 Cloudflare 插件向 Pages 项目 metatron-title 直接上传，仅发布 .work/web/public.json 列出的 .work/web/dist/ 文件。浏览器光效为 Canvas 重绘，导出透明 MOV 用 PNG，离线 Python 拟合版用 QTRLE。
+- 通过 Cloudflare 插件向 Pages 项目 metatron-title 直接上传，仅发布 .work/web/public.json 列出的 .work/web/dist/ 文件。不要上传本机服务、口令和任务目录。
+- 网页快速模式为 Canvas 重绘、PNG 编码 MOV。本地同款由 tools/web_render.py 在 127.0.0.1 调用 render.py --device cpu，透明 MOV 用 QTRLE。pnpm test:native 验证实际下载和 CLI 像素，追加 --full 复核整片。
