@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "uv run --extra web python -m tools.web_assets && node web/build.mjs",
+    "build:rust": "node web/build-rust.mjs",
+    "build": "uv run --frozen --extra web python -m tools.web_assets && pnpm build:rust && node web/build.mjs",
+    "test:wasm": "pnpm build && node web/test-wasm.mjs",
     "dev": "pnpm build && uv run --extra web python -m tools.web_render",
     "test:web": "pnpm build && node web/test.mjs",
     "test:native": "pnpm build && node web/test-native.mjs"

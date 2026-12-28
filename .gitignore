@@ -9,3 +9,5 @@ node_modules/
 # Local renders and comparison video
 /output/
 /viewer/Pair.mp4
+
+/rust/target/

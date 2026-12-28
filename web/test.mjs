@@ -5,7 +5,7 @@ import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 
-const types = {html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',woff2:'font/woff2'}
+const types = {wasm:'application/wasm',html:'text/html',css:'text/css',js:'text/javascript',svg:'image/svg+xml',woff2:'font/woff2'}
 const files = JSON.parse(await readFile('.work/web/public.json','utf8'))
 const server = createServer(async (req,res)=>{
   const file = req.url.slice(1)||'index.html'
@@ -110,6 +110,7 @@ try {
     await click('#output .dhead button')
     async function save(kind,width) {
       await click('#export')
+      await click('#quickMode')
       await p.selectOption('#format',kind)
       await p.selectOption('#resolution',String(width))
       const downloaded=p.waitForEvent('download',{timeout:180000})

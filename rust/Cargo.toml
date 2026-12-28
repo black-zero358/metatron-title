@@ -1,0 +1,24 @@
+[package]
+name = "metatron"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ab_glyph_rasterizer = "0.1.8"
+libm = "0.2"
+miniz_oxide = "0.8"
+ttf-parser = { version = "0.25", default-features = false, features = ["std"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+png = "0.18"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,3 +1,4 @@
+import {video} from './mp4.js'
 import {Renderer, start, frameEnd, fps, origin} from './scene.js'
 
 // A single QuickTime video track containing independent lossless RGBA PNG samples.
@@ -37,45 +38,6 @@ function mov(pngs,w,h) {
 const png = canvas => new Promise((resolve,reject)=>canvas.toBlob(blob=>
   blob ? resolve(blob) : reject(Error('PNG 编码失败，请降低分辨率')),'image/png'))
 
-async function video(canvas, signal) {
-  const {Muxer,ArrayBufferTarget}=await import('mp4-muxer')
-  const {width,height}=canvas
-  const config = {
-    codec:width===3840?'avc1.640034':'avc1.64002a',width,height,
-    bitrate:width===3840 ? 64000000 : 18000000,
-    framerate:fps,avc:{format:'avc'}
-  }
-  if (!window.VideoEncoder || !(await VideoEncoder.isConfigSupported(config)).supported)
-    throw Error('当前浏览器不支持该分辨率的 H.264 编码，请尝试降低分辨率或选择 MOV。')
-  const target=new ArrayBufferTarget()
-  const muxer=new Muxer({target,video:{codec:'avc',width,height,frameRate:fps},fastStart:'in-memory'})
-  let error
-  const encoder=new VideoEncoder({
-    output:(chunk,meta)=>muxer.addVideoChunk(chunk,meta),
-    error:e=>error=e
-  })
-  encoder.configure(config)
-  const stamp=i=>Math.round(i*1e6/fps)
-  return {
-    async add(i) {
-      while (encoder.encodeQueueSize>=5 && !error) {
-        signal.throwIfAborted()
-        await new Promise(resolve=>setTimeout(resolve,6))
-      }
-      if (error) throw error
-      const frame=new VideoFrame(canvas,{timestamp:stamp(i),duration:stamp(i+1)-stamp(i),alpha:'discard'})
-      try {encoder.encode(frame,{keyFrame:i%fps===0})} finally {frame.close()}
-    },
-    async finish() {
-      await encoder.flush()
-      if (error) throw error
-      muxer.finalize()
-      return new Blob([target.buffer],{type:'video/mp4'})
-    },
-    close() { if (encoder.state!=='closed') encoder.close() }
-  }
-}
-
 export async function encode(s,n,width,kind,signal,progress) {
   const canvas=document.createElement('canvas')
   const renderer=new Renderer(canvas,width)
@@ -94,12 +56,12 @@ export async function encode(s,n,width,kind,signal,progress) {
       samples.push(new Blob([chunk]))
     })
   }
-  const mp4=kind==='mp4' ? await video(canvas,signal) : null
+  const mp4=kind==='mp4' ? await video(canvas,fps,signal) : null
   try {
     for (let f=start;f<frameEnd(s);f++) {
       signal.throwIfAborted()
       renderer.render(s,f,mp4?bg:'transparent')
-      if (mp4) await mp4.add(f-start)
+      if (mp4) await mp4.add(canvas)
       else {
         const image=await png(canvas)
         if (archive) {

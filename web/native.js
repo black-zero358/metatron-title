@@ -1,4 +1,4 @@
-import {start,end,fps,title,subtitle} from './scene.js'
+import {start,end,fps,origin,title,subtitle} from './scene.js'
 
 const $ = name => document.getElementById(name)
 const local = ['localhost','127.0.0.1','[::1]'].includes(location.hostname)
@@ -29,6 +29,52 @@ async function request(path,token,method='GET',body) {
   return data
 }
 
+// Keep credentials and loopback requests out of the browser-only render path.
+async function browserRender(spec,signal,progress) {
+  if (!globalThis.Worker || !globalThis.WebAssembly) throw Error('请使用支持 Web Worker 和 WebAssembly 的浏览器。')
+  const worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
+  try {
+    return await new Promise((resolve,reject)=>{
+      signal.addEventListener('abort',()=>reject(signal.reason),{once:true})
+      worker.onerror=event=>{
+        event.preventDefault()
+        reject(Error('无法启动浏览器渲染器，请刷新页面，检查资源是否加载成功。'))
+      }
+      worker.onmessageerror=()=>reject(Error('读取渲染结果失败，请缩短导出范围。'))
+      worker.onmessage=({data})=>{
+        if (data.compositor) {
+          $('wasmGpuStatus').textContent=data.compositor
+          $('wasmGpuStatus').hidden=false
+        } else if (data.error) reject(Error(data.error))
+        else if (data.blob) resolve(data.blob)
+        else progress(data.completed,data.total)
+      }
+      const webgpu=spec.format==='mp4' && $('wasmGpu').checked
+      worker.postMessage({spec,fps,origin,webgpu})
+    })
+  } finally {
+    worker.terminate()
+  }
+}
+
+async function localRender(spec,signal,progress,token) {
+  let result=await request('jobs',token,'POST',spec)
+  const path='jobs/'+encodeURIComponent(result.id)
+  while (!signal.aborted && result.status==='running') {
+    progress(result.completed,result.total)
+    await new Promise(resolve=>setTimeout(resolve,400))
+    if (!signal.aborted) result=await request(path,token)
+  }
+  if (signal.aborted) {
+    await request(path,token,'DELETE')
+    signal.throwIfAborted()
+  }
+  if (result.status!=='done' || !result.download?.startsWith('/api/files/')) {
+    throw Error(result.error || '未生成文件，请检查本机渲染器')
+  }
+  return result
+}
+
 function setSource(s) {
   $('nativeTitle').value=s.title
   $('nativeSubtitle').value=s.subtitle
@@ -49,7 +95,8 @@ function setSource(s) {
 }
 
 function updateDetails() {
-  const single=$('nativeFormat').value==='png'
+  const format=$('nativeFormat').value
+  const single=format==='png'
   const layer=$('nativeLayer').value
   const shade=layer==='shade'
   const noEffect=shade || layer==='caption'
@@ -59,8 +106,14 @@ function updateDetails() {
   $('nativeSharpness').placeholder=$('nativeResolution').value==='4k'?'自动 · 1':'自动 · 0'
   $('nativeRange').hidden=single
   const count=$('nativeEnd').valueAsNumber-$('nativeStart').valueAsNumber
-  $('nativeDetails').textContent=single ? '仅导出下方指定帧，可选 F-12 至 F299。' :
+  let details=single ? '仅导出下方指定帧，可选 F-12 至 F299。' :
     (count>0 ? count+' 帧 · '+fps+' FPS · '+(count/fps).toFixed(2)+' 秒' : '结束帧需晚于开始帧。')
+  if (!single && count>0 && !$('wasmIntro').hidden) {
+    if (format==='mp4') details+=' · 需浏览器支持 H.264 编码'
+    else if ($('nativeResolution').value==='4k') details+=' · 4K 文件较大，建议在电脑上导出'
+  }
+  $('wasmGpuOption').hidden=format!=='mp4' || $('wasmIntro').hidden
+  $('nativeDetails').textContent=details
 }
 
 function options(preview) {
@@ -88,25 +141,29 @@ function options(preview) {
   return spec
 }
 
-export function setupNative(frameName) {
+export function setupExportModes(frameName) {
   const modes=$('exportModes').querySelectorAll('button')
   const status=$('nativeStatus'), connect=$('nativeConnect'), input=$('nativeToken')
   const message=$('nativeMessage'), progress=$('nativeProgress')
   const link=$('nativeDownload'), image=$('nativeImage')
   let state, frame, token='', connected=false, active=null
+  let mode=$('wasmMode')
 
   function controls() {
     $('nativeOptions').disabled=!!active
-    $('nativeSubmit').disabled=$('nativePreview').disabled=!connected || !!active
+    const ready=mode===$('wasmMode') || (mode===$('nativeMode') && connected)
+    $('nativeSubmit').disabled=$('nativePreview').disabled=!ready || !!active
     $('nativeCancel').hidden=progress.hidden=!active
     for (const button of modes) button.disabled=!!active
-    connect.disabled=!!active
+    connect.disabled=input.disabled || !!active
   }
   function clearResult() {
     message.textContent=''
-    image.hidden=link.hidden=true
+    message.classList.remove('error')
+    $('wasmGpuStatus').hidden=image.hidden=link.hidden=true
     image.onload=image.onerror=null
     image.removeAttribute('src')
+    if (link.protocol==='blob:') URL.revokeObjectURL(link.href)
     link.removeAttribute('href')
   }
   function showSetup() {
@@ -147,7 +204,7 @@ export function setupNative(frameName) {
       status.classList.toggle('connected',connected)
       input.disabled=false
       showSetup()
-      controls()
+      if (mode===$('nativeMode')) controls()
     }
   }
   function openNative() {
@@ -156,13 +213,22 @@ export function setupNative(frameName) {
     else if (!production) status.textContent='请从 metatron-title.pages.dev 配对，或直接使用本地编辑器。'
   }
   for (const button of modes) button.onclick=()=>{
-    for (const mode of modes) {
-      mode.setAttribute('aria-pressed',mode===button)
-      $(mode.getAttribute('aria-controls')).hidden=mode!==button
-    }
+    if (active || mode===button) return
+    mode=button
+    clearResult()
+    for (const tab of modes) tab.setAttribute('aria-pressed',tab===mode)
+    const python=mode===$('nativeMode')
+    $('native').hidden=!python && mode!==$('wasmMode')
+    $('encode').hidden=mode!==$('quickMode')
+    $('samples').hidden=mode!==$('samplesMode')
+    $('pythonOptions').hidden=$('pythonFonts').hidden=!python
+    $('wasmIntro').hidden=$('wasmFonts').hidden=python
     $('output').scrollTop=0
-    if (button===$('nativeMode')) openNative()
+    controls()
+    updateDetails()
+    if (python) openNative()
   }
+  $('output').addEventListener('close',clearResult)
   connect.onclick=check
   input.onkeydown=e=>{if (e.key==='Enter') check()}
   $('nativeOptions').oninput=()=>{
@@ -184,44 +250,45 @@ export function setupNative(frameName) {
 
   function cancel() {
     if (!active) return false
-    active.cancelled=true
+    active.abort()
     $('nativeCancel').disabled=true
     message.textContent='正在取消…'
     return true
   }
+  function report(completed,total) {
+    if (active.signal.aborted || !total) return
+    progress.value=completed/total
+    message.textContent=completed===total ? '正在生成文件…' : '正在渲染 '+completed+' / '+total+' 帧'
+  }
   async function render(preview) {
-    if (!connected || active) return
+    if (active || $('nativeSubmit').disabled) return
     const spec=options(preview)
     if (!spec) return
+    const browser=mode===$('wasmMode')
     clearResult()
-    const job=active={cancelled:false}
+    active=new AbortController()
     controls()
     $('nativeCancel').disabled=false
     progress.removeAttribute('value')
-    message.textContent='正在准备本机渲染…'
+    message.textContent=browser ? '正在加载浏览器渲染器和字形…' : '正在准备本机渲染…'
     $('nativeResult').scrollIntoView({block:'nearest'})
     try {
-      let result=await request('jobs',token,'POST',spec)
-      const path='jobs/'+encodeURIComponent(result.id)
-      while (!job.cancelled && result.status==='running') {
-        if (result.total) progress.value=result.completed/result.total
-        message.textContent='正在渲染 '+result.completed+' / '+result.total+' 帧'
-        await new Promise(resolve=>setTimeout(resolve,400))
-        if (!job.cancelled) result=await request(path,token)
+      const summary=spec.format==='png' ? frameName(spec.frame) : (spec.end-spec.start)+' 帧'
+      if (browser) {
+        const blob=await browserRender(spec,active.signal,report)
+        const name=spec.title.trim().replace(/[\\/:*?"<>|]/g,'_')
+        const frame=spec.format==='png' ? '-'+summary : ''
+        link.href=URL.createObjectURL(blob)
+        link.download=name+'-'+spec.resolution+frame+'.'+spec.format
+        const size=blob.size<1048576 ? Math.ceil(blob.size/1024)+' KiB' : (blob.size/1048576).toFixed(1)+' MiB'
+        message.textContent=summary+' 渲染完成 · '+size
+      } else {
+        const result=await localRender(spec,active.signal,report,token)
+        link.href=base+result.download
+        link.download=result.filename
+        message.textContent=summary+' 渲染完成 · 下载链接最多保留 30 分钟'
       }
-      if (job.cancelled) {
-        await request(path,token,'DELETE')
-        message.textContent='已取消渲染'
-        return
-      }
-      if (result.status!=='done' || !result.download?.startsWith('/api/files/')) {
-        throw Error(result.error || '未生成文件，请检查本机渲染器')
-      }
-      link.href=base+result.download
-      link.download=result.filename
       link.hidden=false
-      const summary=spec.format==='png' ? frameName(spec.frame) : result.total+' 帧'
-      message.textContent=summary+' 渲染完成 · 下载链接最多保留 30 分钟'
       if (preview) {
         image.onload=()=>{
           image.hidden=false
@@ -231,7 +298,9 @@ export function setupNative(frameName) {
         image.src=link.href
       } else link.click()
     } catch (error) {
-      message.textContent=error.message
+      const cancelled=error.name==='AbortError' && active.signal.aborted
+      message.classList.toggle('error',!cancelled)
+      message.textContent=cancelled ? '已取消渲染' : error.message || '渲染失败，请重试。'
       if (error.status===401 && production) {
         token=''
         connected=false
@@ -259,7 +328,7 @@ export function setupNative(frameName) {
         clearResult()
         updateDetails()
       }
-      if (!$('native').hidden) openNative()
+      if (mode===$('nativeMode')) openNative()
     },
     cancel
   }

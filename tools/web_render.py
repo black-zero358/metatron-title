@@ -26,6 +26,7 @@ PAGES = "https://metatron-title.pages.dev"
 KEEP = 30 * 60
 MIN_FREE = 256 * 1024**2
 TYPES = {
+    ".wasm": "application/wasm", ".bin": "application/octet-stream",
     ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript",
     ".svg": "image/svg+xml", ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8",
     ".mov": "video/quicktime", ".mp4": "video/mp4", ".png": "image/png", ".zip": "application/zip",

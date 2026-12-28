@@ -171,11 +171,11 @@ dialog p{padding:16px 0}
 #message{font-size:13px;color:#ccbbff}
 .buttons{justify-content:flex-end;gap:10px;margin-top:18px}
 progress{accent-color:var(--accent);width:100%}
-#output{max-height:94dvh;overscroll-behavior:contain}
+#output{width:min(460px,94vw);max-height:94dvh;overscroll-behavior:contain}
 #output:has(#native:not([hidden])){width:min(570px,94vw);padding-block:19px}
 #output a{color:#cfbaff;text-underline-offset:3px}
 #exportModes{margin-top:14px;padding:4px}
-#exportModes button{min-height:32px;font-size:13px}
+#exportModes button{min-height:34px;font-size:13px}
 #output .mode-note{padding:12px 0 0;color:var(--muted)}
 #samples p{padding:8px 0 0}
 #samples h2{margin-top:20px}
@@ -184,6 +184,8 @@ progress{accent-color:var(--accent);width:100%}
 #samples svg{width:15px}
 #native{font-size:13px}
 #native p{padding:8px 0 0;line-height:1.55;font-size:12px;color:#adacbf}
+#native #wasmIntro{padding:12px 0 0;color:var(--muted);font-size:13px;line-height:1.65}
+#wasmIntro strong{color:#cfbaff;font-weight:600}
 #native code{font-family:Consolas,monospace;overflow-wrap:anywhere}
 #nativeSetup{margin:10px 0;padding:11px 13px;background:#25252e;border-radius:8px}
 #nativeSetup p:first-child{padding-top:0}
@@ -215,13 +217,22 @@ progress{accent-color:var(--accent);width:100%}
 #native #nativeFrame{width:79px}
 #nativeResult:has(progress:not([hidden]),#nativeMessage:not(:empty)){margin-top:12px}
 #nativeMessage{flex:1;overflow-wrap:anywhere}
+#nativeMessage.error{color:#ffc4aa}
+#wasmGpuOption{margin-top:6px;min-height:28px}
+#native #wasmGpuStatus{padding:0 0 6px;color:var(--muted)}
+#nativeDownload{display:inline-flex;align-items:center;min-height:34px}
+#nativeProgress{display:block;margin-bottom:6px}
 #nativeImage{display:block;width:100%;aspect-ratio:16/9;margin-top:10px;border:1px solid #393944;border-radius:7px}
 @media(max-width:500px){
  #output,#output:has(#native:not([hidden])){padding:15px}
  #exportModes{gap:1px}
+ #exportModes button{min-height:38px;font-size:12px;flex-basis:auto}
  .native-row{gap:8px}
  #native select,#native input:not([type=checkbox]){padding-inline:5px}
- #nativeSubmit{width:100%}
+ #nativeSubmit{width:100%;min-height:42px}
+ #nativePreview,#nativeCancel,#native #nativeFrame{min-height:40px}
+ #native .native-checks{row-gap:0;margin-block:6px -4px}
+ #native .check{min-height:34px}
  #nativeConnection,#native .native-head{gap:6px}
  #nativeConnection #nativeStatus:not(.connected){flex-basis:100%;order:1}
  .native-checks{display:grid;grid-template-columns:repeat(2,1fr)}
