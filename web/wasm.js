@@ -40,9 +40,19 @@ export async function createRenderer(spec) {
   buffer.set(b,a.length)
   const error=wasm.initialize(a.length,b.length,width,spec.sharpness ?? (width/1920-1),flags,layer)
   if (error) throw Error(new TextDecoder().decode(output(error)))
+  const hasVeil=spec.layer==='shade' || spec.layer==='all'
+  let lastVeil
   return {
-    width,height,
+    width,height,hasVeil,
     rgba:(n,opaque=false)=>view(wasm.frame(n,opaque),width*height*4),
+    foreground:n=>view(wasm.foreground(n),width*height*4),
+    veil(n) {
+      if (!hasVeil) return null
+      const key=wasm.veil_strength(n)
+      if (key===lastVeil) return {key,rgba:null}
+      lastVeil=key
+      return {key,rgba:output(wasm.veil(key))}
+    },
     background:()=>output(wasm.background()),
     qtrle:n=>output(wasm.qtrle(n)),
     finishMov:()=>({

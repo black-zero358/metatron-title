@@ -136,12 +136,21 @@ try {
     probe('zh-4k.mov',3840,3,'qtrle')
     assert.equal(await digest('zh-4k.mov'),await digest('zh-4k-ref.mov'),'UHD MOV differs')
     await select('Resolution','1080p')
-    await el('nativeOriginal').click()
-    await range(-12,300)
-    await download('matrix.mov')
-    render('matrix-ref.mov')
-    probe('matrix.mov',1920,312,'qtrle')
-    assert.equal(await digest('matrix.mov'),await digest('matrix-ref.mov'),'Matrix MOV differs')
+    for (const [name,title,subtitle] of [
+      ['matrix'], ['custom','永恒超验统辖矩阵','全域监护者']
+    ]) {
+      await el('nativeOriginal').click()
+      if (title) {
+        await fill('Title',title)
+        await fill('Subtitle',subtitle)
+      }
+      await range(-12,300)
+      const file=name+'.mov', reference=name+'-ref.mov'
+      await download(file)
+      render(reference,...(title ? ['--title',title,'--subtitle',subtitle] : []))
+      probe(file,1920,312,'qtrle')
+      assert.equal(await digest(file),await digest(reference),name+' MOV differs')
+    }
   }
   assert.deepEqual(errors,[])
   console.log('Browser/CLI parity passed, no renderer API calls',site.origin)

@@ -147,16 +147,20 @@ impl Engine {
             background: vec![],
         })
     }
-    pub fn render(&mut self, n: i32, background: bool) -> &[u8] {
-        assert!((START..END).contains(&n));
-        let f = sample(n);
+    fn foreground(&mut self, f: &Frame) {
         let s = self.width / 1920;
         self.rgba.fill(0);
         if let Some(optics) = self.optics.as_mut() {
-            optics.render(&f, &self.main, &self.sub, &self.low, &mut self.rgba);
+            optics.render(f, &self.main, &self.sub, &self.low, &mut self.rgba);
         } else if f.caption > 0. && self.low.width > 0 {
             layers::caption(&mut self.rgba, &self.low, f.caption, s);
         }
+    }
+    pub fn render(&mut self, n: i32, background: bool) -> &[u8] {
+        assert!((START..END).contains(&n));
+        let f = sample(n);
+        self.foreground(&f);
+        let s = self.width / 1920;
         if let Some(veil) = &self.shade {
             if f.shade > 0. {
                 veil.apply(&mut self.rgba, f.shade, s)

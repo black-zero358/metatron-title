@@ -58,6 +58,21 @@ impl Veil {
         }
         Self { rgb, alpha }
     }
+    // Quantize opacity on the same CPU path as apply(). The GPU can then
+    // composite both layers with integer arithmetic, without float fusion.
+    #[cfg(target_arch = "wasm32")]
+    pub fn pack(&self, out: &mut Vec<u8>, k: f32) {
+        out.resize(self.rgb.len() * 4, 0);
+        for ((p, c), v) in out
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(&self.rgb)
+            .zip(&self.alpha)
+        {
+            *p = [c[0], c[1], c[2], (v * k + 0.5) as u8];
+        }
+    }
     pub fn apply(&self, out: &mut [u8], k: f32, s: usize) {
         let offset = 320 * 1920 * s * s * 4;
         for ((p, c), v) in out[offset..]

@@ -38,15 +38,15 @@ async function render({spec,fps,origin,webgpu}) {
   const archive=format==='zip' ? sequence(origin) : null
   const packets=[]
   let gpu
+  const layers=renderer.hasVeil ? '暗底和背景' : '背景'
   function fallback() {
     gpu?.close()
     gpu=null
-    postMessage({compositor:'WebGPU 不可用，已改用 WASM 合成背景'})
+    postMessage({compositor:'WebGPU 不可用，已改用 WASM 合成'+layers})
   }
   async function composite(n,time) {
     if (gpu) {
-      const rgba=renderer.rgba(n)
-      try {return await gpu.frame(rgba,time)}
+      try {return await gpu.frame(n,time)}
       catch {fallback()}
     }
     return renderer.rgba(n,true)
@@ -56,7 +56,7 @@ async function render({spec,fps,origin,webgpu}) {
       try {
         const {compositor}=await import('./gpu.js')
         gpu=await compositor(renderer)
-        postMessage({compositor:'WebGPU 合成背景'})
+        postMessage({compositor:'WebGPU 合成'+layers})
       } catch {fallback()}
     }
     for (let n=start;n<end;n++) {

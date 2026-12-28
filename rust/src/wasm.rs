@@ -87,6 +87,31 @@ pub extern "C" fn frame(n: i32, opaque: bool) -> *const u8 {
 }
 
 #[no_mangle]
+pub extern "C" fn foreground(n: i32) -> *const u8 {
+    assert!((START..END).contains(&n));
+    STATE.with_borrow_mut(|s| {
+        let engine = s.engine.as_mut().unwrap();
+        engine.foreground(&crate::sample(n));
+        engine.rgba.as_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn veil_strength(n: i32) -> f32 {
+    assert!((START..END).contains(&n));
+    crate::sample(n).shade
+}
+
+#[no_mangle]
+pub extern "C" fn veil(k: f32) -> usize {
+    STATE.with_borrow_mut(|s| {
+        let veil = s.engine.as_ref().unwrap().shade.as_ref().unwrap();
+        veil.pack(&mut s.output, k);
+        s.output.len()
+    })
+}
+
+#[no_mangle]
 pub extern "C" fn background() -> usize {
     STATE.with_borrow_mut(|s| {
         let scale = s.engine.as_ref().unwrap().width / 1920;

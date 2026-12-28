@@ -30,7 +30,7 @@
 1. 选择「读取网页设置」可重新带入主副标题、图层与星芒、分隔线、曝光开关。「Matrix 预设」恢复英文构图。这里使用原版布局和时间轴，可直接编辑本次导出的参数。要保留画布上的自定义字体、颜色、位置或额外定格时长，选「网页快速」。
 2. 用「预览透明帧」查看最终渲染，F135 是定格，F017、F041、F045、F257 分别是碎片、反相、闪光和消散。主画布提供实时的 Canvas 预览，渲染器自己的预览与导出使用同一套像素计算。
 3. 选 1080p 或 4K，填写起止帧，结束帧不含在内。完整范围为 [-12, 300)，共 312 帧，60 fps，5.20 秒。点击「开始导出」下载。4K 长片对内存和磁盘要求高，可按帧段分批导出。点击「取消渲染」会终止当前 Worker。
-4. 剪辑选透明 MOV（QuickTime Animation / QTRLE，直通 Alpha）。PNG 序列 ZIP 的文件名保留原片帧号。MP4 需要 WebCodecs 支持所选尺寸的 H.264。仅 MP4 可选用 WebGPU 合成深蓝底，设备不可用时改由 WASM 合成。没有可用的 H.264 编码器时可选 MOV。
+4. 剪辑选透明 MOV（QuickTime Animation / QTRLE，直通 Alpha）。PNG 序列 ZIP 的文件名保留原片帧号。MP4 需要 WebCodecs 支持所选尺寸的 H.264。MP4 可选用 WebGPU 合成蓝紫暗底光效和深蓝背景，设备不可用时改由 WASM 合成。没有可用的 H.264 编码器时可选 MOV。
 
 **一致性范围**　[渲染核心](../rust/src/lib.rs)与[无损编码器](../rust/src/mov.rs)同时编译为本机程序和 WASM。两端使用同一套内置字库、帧表、星芒、光场、棱线和亮边曲线。英文原版使用项目字形，自定义文字使用随项目构建的 Noto Serif SC 字形。中文字库按需加载。如遇缺字会提示换字或切换模式，文本和生成的帧留在设备内。
 
@@ -104,6 +104,7 @@ pnpm build
 pnpm test:web
 pnpm test:wasm
 pnpm test:wasm --full
+pnpm test:gpu
 cargo test --manifest-path rust/Cargo.toml --locked --release -- --include-ignored
 pnpm test:native
 pnpm test:native --full
@@ -117,7 +118,8 @@ Remove-Item Env:WEB_URL
 - [构建脚本](../web/build.mjs) 使用 esbuild 打包。构建前由 [web_assets.py](../tools/web_assets.py) 从 bossfx 导出逐帧曝光表、星芒事件、英文字形路径及示例字库。中间数据和浏览器测试结果在 .work/web/。
 - [界面与交互](../web/editor.js)、[参数面板](../web/panel.js)、[画面](../web/scene.js)、[星空](../web/sky.js) 和 [编码](../web/export.js) 都在浏览器运行。透明输出省略背景和辅助框。追加或缩短定格会改变退场在导出时间轴上的位置。
 - 画布预览和网页快速模式采用 Canvas 2D 重绘光效，未加载 Python 的神经网络权重和光场，碎片、反相、光束、光晕及退场边缘与离线拟合版存在差异。浏览器预览可能随设备性能跳帧，导出按每个整数帧渲染。
-- [纯浏览器测试](../web/test-wasm.mjs)使用仅提供静态文件的站点，拒绝任何渲染 API 请求，验证中文换字、4K 透明预览、取消、ZIP、无损 MOV 和浏览器支持的 MP4。加 `--full` 对照 312 帧 MOV 文件及时间戳。网页打包通过 [build-rust.mjs](../web/build-rust.mjs) 开启 SIMD，直接构建无 SIMD 的 WASM 不在一致性保证范围内。
+- [纯浏览器测试](../web/test-wasm.mjs)使用仅提供静态文件的站点，拒绝任何渲染 API 请求，验证中文换字、4K 透明预览、取消、ZIP、无损 MOV 和浏览器支持的 MP4。加 `--full` 分别对照 Matrix 和中文换字两份 312 帧 MOV 文件及时间戳。网页打包通过 [build-rust.mjs](../web/build-rust.mjs) 开启 SIMD，直接构建无 SIMD 的 WASM 不在一致性保证范围内。
+- [WebGPU 测试](../web/test-gpu.mjs)在支持 WebGPU 的 Chromium 上对比合成后的未编码像素。无硬件加速的开发环境可用 `pnpm test:gpu --swiftshader` 做软件实现的对照。
 - [本机 Python 测试](../web/test-native.mjs)启动临时本机服务，用 Chromium 操作导出面板，独立运行 CLI 作对照。快速用例包含中文改字、4K 单帧和 1080p 短视频。加 `--full` 还会生成默认 Matrix 全片，检查编码、尺寸、PTS 与全部帧。MOV 比较每帧 ARGB，包括完全透明像素，MP4 比较解码后的 YUV 三个平面。全片需要数分钟以上，临时文件位于 `.work/native-test/`。
 - [浏览器测试](../web/test.mjs) 覆盖桌面与手机尺寸、换字、字库、图层开关、透明像素、预设、撤销重做、刷新恢复、时间轴和 4K PNG。加 `--full` 还导出 1080p MP4、1080p MOV 和 720p PNG 序列。
 
