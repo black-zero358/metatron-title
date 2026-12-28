@@ -1,0 +1,54 @@
+{
+  "1080p-BossTitle-frames.zip": {
+    "size": 194321978,
+    "sha256": "58d2f06939bf02e9da64343d601d69b15678163e2ce54ab1495f9eee417f8de8"
+  },
+  "1080p-BossTitle.mov": {
+    "size": 287243298,
+    "sha256": "5b5f2b022100de954f0318e64aab942bc67001c9ea385eb14a3748bebb400190"
+  },
+  "1080p-Caption.mov": {
+    "size": 3407909,
+    "sha256": "a9cb55c5e11d3115cc93f7db4c331e3add493d09365350913da61de2fee498c2"
+  },
+  "1080p-Isolated.mp4": {
+    "size": 5187799,
+    "sha256": "ea858f2920cf4d769efd1d2c08565a5f5096593ac0df4175c75da2c6fe981b6b"
+  },
+  "1080p-Shade.mov": {
+    "size": 62340743,
+    "sha256": "f1701dd67abbb87627cdf3fb9686c4d6b202bdff96c71e9940580122b6f90b60"
+  },
+  "1080p-Title.png": {
+    "size": 628927,
+    "sha256": "e5d47bbd251b11e14afbe46646728e59ca99f8f7c189d268d99cdada25826df9"
+  },
+  "4K-BossTitle-frames.zip": {
+    "size": 554626192,
+    "sha256": "9d36e1d1a64bdc62158e4bcff8846d583f08306af242121d2b6d9129d68d48b1"
+  },
+  "4K-BossTitle.mov": {
+    "size": 1026681511,
+    "sha256": "59f8d05e894e69c091199aeb3566bcb38ba76087602d53747d8fd01482c87e01"
+  },
+  "4K-Caption.mov": {
+    "size": 11396108,
+    "sha256": "71de884f1eca740dbce7d35f45c56d83d9794a8b2c7e0d59c63e17f342d32ee9"
+  },
+  "4K-Isolated.mp4": {
+    "size": 13124456,
+    "sha256": "606a8cf305361c5ef956a5ac5282d5ed3c11bab2354ad0cf1ce2d49314d8cc6c"
+  },
+  "4K-Shade.mov": {
+    "size": 131856536,
+    "sha256": "5f755fbbaa69e8bb0f894a114e730b2ba1c439a87926218304f8388343c05ac7"
+  },
+  "4K-Title.png": {
+    "size": 1655495,
+    "sha256": "4450bd4c389d483a648af332b8cbe96b7508ee57c7ab4d1039e507c859229f82"
+  },
+  "zh-Demo.mp4": {
+    "size": 2647459,
+    "sha256": "672d3b58b8bada005bb52b1095b8b957c9f1e8ae30520f8d6c37432aff06db65"
+  }
+}

@@ -61,3 +61,22 @@ export async function createRenderer(spec) {
     })
   }
 }
+
+// Encode without initializing the Rust preview renderer or loading its fonts.
+export async function createMovie(width) {
+  const wasm=await load()
+  const input=wasm.start_movie(width)
+  const output=size=>new Uint8Array(wasm.memory.buffer,wasm.output(),size)
+  return {
+    encode(rgba) {
+      const buf=new Uint8Array(wasm.memory.buffer,input,width*(width*9/16)*4)
+      if (buf.length!==rgba.length) throw Error('输入帧尺寸与 MOV 不匹配')
+      buf.set(rgba)
+      return output(wasm.encode_rgba())
+    },
+    finish:()=>({
+      header:output(wasm.movie_part(true)).slice(),
+      moov:output(wasm.movie_part(false)).slice()
+    })
+  }
+}

@@ -21,4 +21,5 @@
 - [Web 编辑器](docs/web.md) 源码在 web/，pnpm build 用 uv 提取帧表、星芒和字形，pnpm test:web 测试。根目录 index.html 仍是原播放对照工具。
 - 通过 Cloudflare 插件向 Pages 项目 metatron-title 直接上传，仅发布 .work/web/public.json 列出的 .work/web/dist/ 文件。不要上传本机服务、口令和任务目录。
 - 网页快速模式为 Canvas 重绘、PNG 编码 MOV。本机 Python 模式由 tools/web_render.py 在 127.0.0.1 调用 render.py --device cpu，透明 MOV 用 QTRLE。pnpm test:native 验证实际下载和 CLI 像素，追加 --full 复核整片。
-- 浏览器默认用 rust/ 共享渲染和 QTRLE 编码。在 pnpm install 后安装 wasm32-unknown-unknown 目标，先 pnpm build:rust 生成 .work/ 依赖，再 cargo test --manifest-path rust/Cargo.toml --release。pnpm test:wasm --full 检查静态站和本机 Rust 的整片一致性。原 Python 拟合模型单独验证。
+- 浏览器默认校验 samples-v1 发布附件或运行原版 bossfx，按 docs/web.md 用 pnpm test:release --full --render 复核。区分发布原件、解码像素和独立重算，禁止将近似结果当成母版。
+- Rust 快速模式与本机 Rust 共享渲染和 QTRLE 编码。在 pnpm install 后安装 wasm32-unknown-unknown 目标，先 pnpm build:rust 生成 .work/ 依赖，再 cargo test --manifest-path rust/Cargo.toml --release。pnpm test:wasm --full 检查静态站和本机 Rust 的整片一致性。原 Python 拟合模型单独验证。

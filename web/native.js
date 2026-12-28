@@ -1,3 +1,5 @@
+import {release,root} from './release-files.js'
+import {source,demo} from './source.js'
 import {start,end,fps,origin,title,subtitle} from './scene.js'
 
 const $ = name => document.getElementById(name)
@@ -42,14 +44,15 @@ async function browserRender(spec,signal,progress) {
       }
       worker.onmessageerror=()=>reject(Error('读取渲染结果失败，请缩短导出范围。'))
       worker.onmessage=({data})=>{
-        if (data.compositor) {
+        if (data.status) progress(data.completed,data.total,data.status)
+        else if (data.compositor) {
           $('wasmGpuStatus').textContent=data.compositor
           $('wasmGpuStatus').hidden=false
         } else if (data.error) reject(Error(data.error))
         else if (data.blob) resolve(data.blob)
         else progress(data.completed,data.total)
       }
-      const webgpu=spec.format==='mp4' && $('wasmGpu').checked
+      const webgpu=spec.engine==='rust' && spec.format==='mp4' && $('wasmGpu').checked
       worker.postMessage({spec,fps,origin,webgpu})
     })
   } finally {
@@ -108,19 +111,35 @@ function updateDetails() {
   const count=$('nativeEnd').valueAsNumber-$('nativeStart').valueAsNumber
   let details=single ? '仅导出下方指定帧，可选 F-12 至 F299。' :
     (count>0 ? count+' 帧 · '+fps+' FPS · '+(count/fps).toFixed(2)+' 秒' : '结束帧需晚于开始帧。')
-  if (!single && count>0 && !$('wasmIntro').hidden) {
+  const browser=!$('wasmIntro').hidden
+  const plan=browser ? source(options(false,false)) : null
+  if (browser) {
+    const note=$('sourceNote')
+    const mb=plan.size ? (plan.size/1048576).toFixed(1)+' MiB' : ''
+    const text={
+      file:'校验并下载 GitHub Release 原文件 · '+plan.name+' · '+mb,
+      movie:'逐帧解码 Release 母版，保留原始透明度。截取片段会重新封装。',
+      frames:'从 Release 原始 PNG 序列提取所选帧，分块校验。',
+      original:'在浏览器运行原版 Python 模型，无需安装。首次加载约 32 MB，整片可能需要数分钟。字体、浮点运算及编码可能与母版不同。',
+      rust:'Rust / WASM 快速渲染。字形、碎片和辉光与 Release 存在差异。'
+    }
+    note.textContent=text[plan.kind]
+    note.dataset.source=plan.kind
+    $('nativeSubmit').lastChild.textContent=plan.kind==='file'?'校验并下载':'开始导出'
+  } else $('nativeSubmit').lastChild.textContent='开始导出'
+  if (!single && count>0 && browser && plan.kind!=='file') {
     if (format==='mp4') details+=' · 需浏览器支持 H.264 编码'
     else if ($('nativeResolution').value==='4k') details+=' · 4K 文件较大，建议在电脑上导出'
   }
-  $('wasmGpuOption').hidden=format!=='mp4' || $('wasmIntro').hidden
+  $('wasmGpuOption').hidden=format!=='mp4' || plan?.kind!=='rust'
   $('nativeDetails').textContent=details
 }
 
-function options(preview) {
+function options(preview,validate=true) {
   const format=preview ? 'png' : $('nativeFormat').value
   const main=$('nativeTitle')
   main.setCustomValidity(main.value.trim()?'':'请输入主标题')
-  if (!main.reportValidity() || !$('nativeSharpness').reportValidity()) return
+  if (validate && (!main.reportValidity() || !$('nativeSharpness').reportValidity())) return
   const spec={
     format,resolution:$('nativeResolution').value,
     title:main.disabled ? title : main.value,subtitle:$('nativeSubtitle').value,
@@ -128,13 +147,14 @@ function options(preview) {
     line:$('nativeLine').checked,burst:$('nativeBurst').checked,
     layer:$('nativeLayer').value,sharpness:$('nativeSharpness').value==='' ? null : $('nativeSharpness').valueAsNumber
   }
+  if (!$('wasmIntro').hidden) spec.engine=$('browserEngine').value
   if (format==='png') {
-    if (!$('nativeFrame').reportValidity()) return
+    if (validate && !$('nativeFrame').reportValidity()) return
     spec.frame=$('nativeFrame').valueAsNumber
   } else {
     const a=$('nativeStart'), b=$('nativeEnd')
     b.setCustomValidity(b.valueAsNumber<=a.valueAsNumber?'结束帧需晚于开始帧':'')
-    if (!a.reportValidity() || !b.reportValidity()) return
+    if (validate && (!a.reportValidity() || !b.reportValidity())) return
     spec.start=a.valueAsNumber
     spec.end=b.valueAsNumber
   }
@@ -150,14 +170,61 @@ export function setupExportModes(frameName) {
   let mode=$('wasmMode')
 
   function controls() {
-    $('nativeOptions').disabled=!!active
+    $('browserEngine').disabled=$('nativeOptions').disabled=!!active
     const ready=mode===$('wasmMode') || (mode===$('nativeMode') && connected)
     $('nativeSubmit').disabled=$('nativePreview').disabled=!ready || !!active
     $('nativeCancel').hidden=progress.hidden=!active
     for (const button of modes) button.disabled=!!active
     connect.disabled=input.disabled || !!active
   }
+  let sampleJob=0
+  const sample=$('sampleVideo'),video=$('nativeVideo')
+  function resetVideo(player) {
+    player.onloadedmetadata=player.onplay=null
+    if (player.hidden) return
+    player.pause()
+    if (player===sample) URL.revokeObjectURL(player.src)
+    player.hidden=true
+    player.removeAttribute('src')
+    player.load()
+  }
+  function showVideo(player,url) {
+    // Show the hold as a poster. First playback starts at the entrance
+    // unless the viewer explicitly scrubbed to another position.
+    player.onloadedmetadata=()=>{
+      if (!player.paused) return
+      const still=Math.min(147/fps,player.duration*0.5)
+      player.currentTime=still
+      player.onplay=()=>{
+        player.onplay=null
+        if (Math.abs(player.currentTime-still)<1/fps) player.currentTime=0
+      }
+    }
+    player.hidden=false
+    player.src=url
+  }
+  for (const button of document.querySelectorAll('[data-sample]')) button.onclick=async()=>{
+    const job=++sampleJob
+    const note=$('sampleMessage')
+    resetVideo(sample)
+    note.hidden=false
+    note.textContent='正在读取发布样片…'
+    try {
+      const {reader}=await import('./release.js')
+      const blob=await reader(button.dataset.sample).file(status=>{
+        if (sampleJob===job) note.textContent=status
+      })
+      if (job!==sampleJob) return
+      showVideo(sample,URL.createObjectURL(blob))
+      note.textContent=button.dataset.sample+' · 校验通过'
+    } catch(e) {if (sampleJob===job) note.textContent=e.message}
+  }
   function clearResult() {
+    sampleJob++
+    resetVideo(sample)
+    resetVideo(video)
+    $('sampleMessage').hidden=$('fileProof').hidden=true
+    $('fileProof').open=false
     message.textContent=''
     message.classList.remove('error')
     $('wasmGpuStatus').hidden=image.hidden=link.hidden=true
@@ -231,7 +298,7 @@ export function setupExportModes(frameName) {
   $('output').addEventListener('close',clearResult)
   connect.onclick=check
   input.onkeydown=e=>{if (e.key==='Enter') check()}
-  $('nativeOptions').oninput=()=>{
+  $('browserEngine').onchange=$('nativeOptions').oninput=()=>{
     clearResult()
     updateDetails()
   }
@@ -240,10 +307,21 @@ export function setupExportModes(frameName) {
     clearResult()
     updateDetails()
   }
+  $('nativeDemo').onclick=()=>{
+    $('nativeOriginal').click()
+    $('nativeTitle').value=demo[0]
+    $('nativeSubtitle').value=demo[1]
+    $('nativeFormat').value='mp4'
+    $('nativeResolution').value='1080p'
+    $('nativeStart').value=start
+    $('nativeEnd').value=end
+    updateDetails()
+  }
   $('nativeOriginal').onclick=()=>{
     setSource({title,subtitle,main:true,sub:true,decoration:true,line:true,cross:true,
       lights:true,burst:true,caption:false,shade:false})
     $('nativeSharpness').value=''
+    if (mode===$('wasmMode')) $('nativeFormat').value='mov'
     clearResult()
     updateDetails()
   }
@@ -255,8 +333,14 @@ export function setupExportModes(frameName) {
     message.textContent='正在取消…'
     return true
   }
-  function report(completed,total) {
-    if (active.signal.aborted || !total) return
+  function report(completed,total,status) {
+    if (!active || active.signal.aborted) return
+    if (status) {
+      if (total) progress.value=completed/total
+      message.textContent=status
+      return
+    }
+    if (!total) return
     progress.value=completed/total
     message.textContent=completed===total ? '正在生成文件…' : '正在渲染 '+completed+' / '+total+' 帧'
   }
@@ -265,12 +349,13 @@ export function setupExportModes(frameName) {
     const spec=options(preview)
     if (!spec) return
     const browser=mode===$('wasmMode')
+    const plan=browser ? source(spec) : null
     clearResult()
     active=new AbortController()
     controls()
     $('nativeCancel').disabled=false
     progress.removeAttribute('value')
-    message.textContent=browser ? '正在加载浏览器渲染器和字形…' : '正在准备本机渲染…'
+    message.textContent=browser ? '正在准备导出…' : '正在准备本机渲染…'
     $('nativeResult').scrollIntoView({block:'nearest'})
     try {
       const summary=spec.format==='png' ? frameName(spec.frame) : (spec.end-spec.start)+' 帧'
@@ -279,9 +364,17 @@ export function setupExportModes(frameName) {
         const name=spec.title.trim().replace(/[\\/:*?"<>|]/g,'_')
         const frame=spec.format==='png' ? '-'+summary : ''
         link.href=URL.createObjectURL(blob)
-        link.download=name+'-'+spec.resolution+frame+'.'+spec.format
+        link.download=plan.kind==='file'?plan.name:name+'-'+spec.resolution+frame+'.'+spec.format
         const size=blob.size<1048576 ? Math.ceil(blob.size/1024)+' KiB' : (blob.size/1048576).toFixed(1)+' MiB'
-        message.textContent=summary+' 渲染完成 · '+size
+        if (plan.kind==='file') {
+          $('fileProof').hidden=false
+          $('releaseSource').href=root+plan.name
+          $('releaseSource').textContent='GitHub Release · '+plan.name
+          $('releaseSha').textContent='SHA-256  '+release(plan.name).sha256
+        }
+        if (spec.format==='mp4') showVideo(video,link.href)
+        const label={file:'母版 SHA-256 分块校验通过',frames:'母版帧提取完成',movie:'母版解码完成',original:'原版算法渲染完成',rust:'Rust 快速渲染完成'}
+        message.textContent=summary+' · '+label[plan.kind]+' · '+size
       } else {
         const result=await localRender(spec,active.signal,report,token)
         link.href=base+result.download
@@ -321,7 +414,12 @@ export function setupExportModes(frameName) {
   return {
     sync(settings,n) {
       if (settings!==state || n!==frame) {
-        if (settings!==state) setSource(settings)
+        if (settings!==state) {
+          setSource(settings)
+          // Prefer the published format when the editor starts on the Chinese demo.
+          if (!state && settings.title===demo[0] && settings.subtitle===demo[1])
+            $('nativeFormat').value='mp4'
+        }
         frame=n
         state=settings
         $('nativeFrame').value=n>=start && n<end ? n : ''

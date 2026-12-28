@@ -34,9 +34,10 @@
   <main>
     <section class="studio" aria-label="预览与时间轴">
       <div class="toolbar">
-        <h1><i data-icon="MonitorPlay"></i>实时预览</h1>
+        <h1><i data-icon="MonitorPlay"></i>画布预览</h1>
         <span class="spec"><span>1920 × 1080</span><b>·</b>60 FPS</span>
         <div class="spacer"></div>
+        <button id="viewSamples" title="查看 GitHub Release 成片">发布样片</button>
         <div class="menu">
           <button id="background" aria-expanded="false" aria-haspopup="true"><span id="chip"></span><span id="bgName">星空背景</span><i data-icon="ChevronDown"></i></button>
           <div class="popup" hidden>
@@ -104,13 +105,13 @@
   <dialog id="output" aria-labelledby="exportHeading">
     <div class="dhead"><h2 id="exportHeading">导出作品</h2><button class="icon close" aria-label="关闭"><i data-icon="X"></i></button></div>
     <div id="exportModes" class="patterns" role="group" aria-label="导出方式">
-      <button id="wasmMode" aria-controls="native" aria-pressed="true">浏览器渲染</button>
+      <button id="wasmMode" aria-controls="native" aria-pressed="true">浏览器导出</button>
       <button id="quickMode" aria-controls="encode" aria-pressed="false">网页快速</button>
       <button id="nativeMode" aria-controls="native" aria-pressed="false">本机 Python</button>
-      <button id="samplesMode" aria-controls="samples" aria-pressed="false">原版下载</button>
+      <button id="samplesMode" aria-controls="samples" aria-pressed="false">发布样片</button>
     </div>
     <form id="encode" hidden>
-      <p class="mode-note">按画布预览导出，保留所有编辑设置。透明 MOV 使用 PNG 编码。如需 QTRLE 编码，请选「浏览器渲染」。</p>
+      <p class="mode-note">按画布预览导出，保留所有编辑设置。透明 MOV 使用 PNG 编码。如需 QTRLE 编码，请选「浏览器导出」。</p>
       <label>导出格式<select id="format">
         <option value="mp4">MP4 视频 · 含背景</option>
         <option value="mov">MOV 动画 · 透明通道</option>
@@ -129,7 +130,14 @@
       <div class="buttons"><button type="button" class="soft close">取消</button><button class="primary" type="submit"><i data-icon="Download"></i>开始导出</button></div>
     </form>
     <section id="native" aria-label="按帧导出">
-      <p id="wasmIntro" class="mode-note"><strong>Rust · WebAssembly</strong> 在浏览器内逐帧渲染，无需安装或配对。与画布预览、本机 Python 的字形和光效可能有差异，可先预览透明帧。</p>
+      <div id="wasmIntro">
+        <label class="engine-choice">渲染方式<select id="browserEngine">
+          <option value="auto">自动 · 优先使用 Release 母版</option>
+          <option value="original">原版算法 · 在浏览器重新计算</option>
+          <option value="rust">Rust 快速 · 近似光效</option>
+        </select></label>
+        <p id="sourceNote" class="mode-note" role="status"></p>
+      </div>
       <div id="pythonOptions" hidden>
         <p class="mode-note">调用本机 <code>render.py</code> 逐帧渲染。网页预览仅供参考，可先检查下方透明帧。</p>
         <div id="nativeSetup" hidden>
@@ -148,6 +156,7 @@
         <div class="native-head">
           <h2>本次导出</h2>
           <button id="nativeFromEditor" type="button">读取网页设置</button>
+          <button id="nativeDemo" type="button">中文示范</button>
           <button id="nativeOriginal" type="button">Matrix 预设</button>
         </div>
         <div class="native-row">
@@ -204,13 +213,26 @@
           <button type="button" id="nativeCancel" class="soft" hidden>取消渲染</button>
           <a id="nativeDownload" hidden>下载文件</a>
         </div>
+        <video id="nativeVideo" controls playsinline muted hidden aria-label="导出的 MP4"></video>
+        <details id="fileProof" hidden><summary>核对发布文件</summary>
+          <a id="releaseSource" target="_blank" rel="noopener noreferrer"></a>
+          <code id="releaseSha"></code>
+        </details>
         <img id="nativeImage" class="checker" alt="当前导出设置下的透明帧" hidden>
       </div>
     </section>
-    <section id="samples" aria-label="原版 Matrix 成片下载" hidden>
-      <p class="mode-note">原版 Matrix 英文标题 · 60 FPS · 5.20 秒</p>
+    <section id="samples" aria-label="发布样片与下载" hidden>
+      <p class="mode-note">GitHub Release · 60 FPS · 5.20 秒</p>
       <p>直接下载项目已渲染的默认成片，无需安装。文件含短暂强闪，不包含本次改字或其他修改。</p>
-      <h2>透明 MOV · 无损 QTRLE</h2>
+      <div class="native-row">
+        <button class="soft" data-sample="zh-Demo.mp4">查看中文示范</button>
+        <button class="soft" data-sample="1080p-Isolated.mp4">查看 Matrix</button>
+      </div>
+      <p id="sampleMessage" role="status" hidden></p>
+      <video id="sampleVideo" controls playsinline muted hidden aria-label="发布样片"></video>
+      <h2>中文示范 · 永恒超验统辖矩阵</h2>
+      <div class="native-row"><a href="https://github.com/black-zero358/metatron-title/releases/download/samples-v1/zh-Demo.mp4">1080p MP4<i data-icon="Download"></i></a></div>
+      <h2>Matrix 透明 MOV · 无损 QTRLE</h2>
       <div class="native-row">
         <a href="https://github.com/black-zero358/metatron-title/releases/download/samples-v1/1080p-BossTitle.mov">1080p MOV<i data-icon="Download"></i></a>
         <a href="https://github.com/black-zero358/metatron-title/releases/download/samples-v1/4K-BossTitle.mov">4K MOV<i data-icon="Download"></i></a>

@@ -4,12 +4,14 @@
   "type": "module",
   "scripts": {
     "build:rust": "node web/build-rust.mjs",
-    "build": "uv run --frozen --extra web python -m tools.web_assets && pnpm build:rust && node web/build.mjs",
+    "build": "uv run --frozen --extra web python -m tools.web_assets && pnpm build:rust && pnpm build:original && node web/build.mjs",
     "test:wasm": "pnpm build && node web/test-wasm.mjs",
     "test:gpu": "pnpm build:rust && node web/test-gpu.mjs",
     "dev": "pnpm build && uv run --extra web python -m tools.web_render",
     "test:web": "pnpm build && node web/test.mjs",
-    "test:native": "pnpm build && node web/test-native.mjs"
+    "test:native": "pnpm build && node web/test-native.mjs",
+    "build:original": "uv run --frozen --extra web python -m tools.original_assets && uv run --frozen --extra web python -m tools.runtime_assets",
+    "test:release": "pnpm build && node web/test-release.mjs"
   },
   "dependencies": {
     "fflate": "^0.8.4",

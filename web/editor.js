@@ -405,3 +405,11 @@ undo.length=0
 refresh()
 ready=Promise.all([500,700].map(w=>document.fonts.load(w+' 60px Sample')))
   .then(fontsReady).catch(()=>toast('示例字体加载失败，已使用系统字体'))
+
+$('#viewSamples').onclick=()=>{
+  $('#export').click()
+  $('#samplesMode').click()
+  $('#output').addEventListener('close',()=>{
+    if ($('#samplesMode').getAttribute('aria-pressed')==='true') $('#wasmMode').click()
+  },{once:true})
+}

@@ -1,4 +1,5 @@
-import {createRenderer} from './wasm.js'
+import {createRenderer,createMovie} from './wasm.js'
+import {source} from './source.js'
 import {video} from './mp4.js'
 import {pngEncoder} from './png.js'
 import {Zip,ZipPassThrough} from 'fflate'
@@ -29,11 +30,25 @@ function sequence(origin) {
 // Snapshot borrowed views before rendering another frame or growing WASM memory.
 async function render({spec,fps,origin,webgpu}) {
   const {format,start,end}=spec
-  const renderer=await createRenderer(spec)
-  const png=['png','zip'].includes(format) ? pngEncoder(renderer) : null
-  if (format==='png') {
-    return new Blob([png(renderer.rgba(spec.frame))],{type:'image/png'})
+  const plan=source(spec)
+  const progress=(status,completed,total)=>postMessage({status,completed,total})
+  let renderer
+  if (plan.kind==='rust') renderer=await createRenderer(spec)
+  else if (plan.kind==='original') {
+    const {createOriginal}=await import('./original.js')
+    renderer=await createOriginal(spec,progress)
+  } else {
+    const {openSource}=await import('./release.js')
+    renderer=await openSource(plan,progress)
+    if (renderer.file) return renderer.file()
   }
+  const toPng=['png','zip'].includes(format) && !renderer.png ? pngEncoder(renderer) : null
+  const png=async n=>renderer.png ? renderer.png(n) : toPng(await renderer.rgba(n))
+  if (format==='png') {
+    try {return new Blob([await png(spec.frame)],{type:'image/png'})}
+    finally {renderer.close?.()}
+  }
+  const mov=format==='mov' && !renderer.qtrle ? await createMovie(renderer.width) : null
   const mp4=format==='mp4' ? await video(renderer,fps) : null
   const archive=format==='zip' ? sequence(origin) : null
   const packets=[]
@@ -52,7 +67,7 @@ async function render({spec,fps,origin,webgpu}) {
     return renderer.rgba(n,true)
   }
   try {
-    if (mp4 && webgpu) {
+    if (mp4 && webgpu && plan.kind==='rust') {
       try {
         const {compositor}=await import('./gpu.js')
         gpu=await compositor(renderer)
@@ -61,18 +76,22 @@ async function render({spec,fps,origin,webgpu}) {
     }
     for (let n=start;n<end;n++) {
       if (mp4) await mp4.add(time=>composite(n,time))
-      else if (archive) archive.add(n,png(renderer.rgba(n)))
-      else if (format==='mov') packets.push(new Blob([renderer.qtrle(n)]))
+      else if (archive) archive.add(n,await png(n))
+      else if (format==='mov') {
+        const packet=mov ? mov.encode(await renderer.rgba(n)) : renderer.qtrle(n)
+        packets.push(new Blob([packet]))
+      }
       else throw Error('不支持的导出格式。')
       postMessage({completed:n-start+1,total:end-start})
     }
     if (mp4) return await mp4.finish()
     if (archive) return archive.finish()
-    const {header,moov}=renderer.finishMov()
+    const {header,moov}=mov ? mov.finish() : renderer.finishMov()
     return new Blob([header,...packets,moov],{type:'video/quicktime'})
   } finally {
     gpu?.close()
     mp4?.close()
+    renderer.close?.()
   }
 }
 

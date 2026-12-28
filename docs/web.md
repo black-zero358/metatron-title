@@ -16,25 +16,69 @@
 
 ## 导出
 
-| 需要的结果 | 在「导出作品」中选择 | 运行环境 |
+在[线上编辑器](https://metatron-title.pages.dev/)点击「导出作品 → 浏览器导出」。首次使用建议保留「自动」，核对「渲染方式」下方的数据来源。无需安装本机服务。画布用于实时试排，要查看真实成片，请点「发布样片」或在导出面板中预览透明帧。
+
+| 需求 | 操作 | 文件来源 |
 | --- | --- | --- |
-| 免安装导出透明 MOV、深蓝底 MP4、PNG 或序列 ZIP | 浏览器渲染（默认） | 浏览器运行与本地 Rust CLI 相同的代码 |
-| 与同机 `render.py --device cpu` 相同的拟合光效、字形和编码 | 本机 Python | 在线页面配对本机渲染器，或在本机打开编辑器 |
-| 保留画布里的配色、字号、位置、背景和定格时长 | 网页快速 | 浏览器直接渲染 |
-| 直接取得已发布的英文 Matrix 成片 | 原版下载 | [GitHub Releases](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1) 的 1080p 和 4K MOV、MP4，不应用编辑内容 |
+| 取得英文发布原件 | 自动 → Matrix 预设 → 默认锐度和开关，全片范围 | 1080p、4K 的标题、小字、暗底 MOV，标题序列 ZIP、F135 PNG、深蓝背景 MP4 |
+| 取得中文示范原件 | 自动 → 中文示范 | 「永恒超验统辖矩阵 / 全域监护者」仅发布了 1080p MP4。中文透明帧和 MOV 需重新计算 |
+| 从英文母版截取 | 选择透明 MOV 或 PNG 序列的帧范围，或单张 PNG 帧号 | 从发布的 MOV 或 PNG 序列中读取原始像素，按需重新封装 |
+| 修改标题、开关或锐度 | 「读取网页设置」或直接填入本次参数 | 无对应母版时运行原版算法。可主动选择「原版算法」强制重新计算 |
+| 快速试排 | 「Rust 快速」或「网页快速」 | Rust 近似光效，或 Canvas 画布效果。后者保留画布的自选字体、位置、颜色、背景和定格时长 |
+| 对照同机的原生 Python 命令行 | 「本机 Python」 | 在已配对的电脑运行 `render.py`，详见下文 |
 
-### 浏览器渲染
+### 浏览器导出
 
-在[线上编辑器](https://metatron-title.pages.dev/)换字后点击「导出作品」。默认的「浏览器渲染」无需配对，首次预览或导出时才加载 WebAssembly。浏览器需支持 WebAssembly SIMD 和模块化 Web Worker。
+1. 「读取网页设置」带入主副标题、图层、星芒、分隔线和曝光开关。按原版布局和时间轴导出，分隔线和十字一起控制。面板会提示无法单独映射的选项。
+2. 先检查 F135 定格、F017 碎片、F041 反相、F045 闪光、F257 消散。预览按钮只输出透明 PNG。已发布的 MP4 包含背景，使用「发布样片」可直接查看。
+3. 选 1080p 或 4K，填写起止帧。完整范围为 `[-12, 300)`，共 312 帧、60 fps、5.20 秒。确认提示后点击「校验并下载」或「开始导出」。母版无法获取或校验失败时会报错，不会自动改用近似渲染。
+4. 透明 MOV 使用 QuickTime Animation / QTRLE，保留直通 Alpha。PNG 序列保留原片帧号。重新计算的 MP4 需要浏览器支持 WebCodecs H.264，系统编码器会影响码流。Rust 快速模式可额外选 WebGPU 合成背景，无法使用时回退到 WASM。
 
-1. 选择「读取网页设置」可重新带入主副标题、图层与星芒、分隔线、曝光开关。「Matrix 预设」恢复英文构图。这里使用原版布局和时间轴，可直接编辑本次导出的参数。要保留画布上的自定义字体、颜色、位置或额外定格时长，选「网页快速」。
-2. 用「预览透明帧」查看最终渲染，F135 是定格，F017、F041、F045、F257 分别是碎片、反相、闪光和消散。主画布提供实时的 Canvas 预览，渲染器自己的预览与导出使用同一套像素计算。
-3. 选 1080p 或 4K，填写起止帧，结束帧不含在内。完整范围为 [-12, 300)，共 312 帧，60 fps，5.20 秒。点击「开始导出」下载。4K 长片对内存和磁盘要求高，可按帧段分批导出。点击「取消渲染」会终止当前 Worker。
-4. 剪辑选透明 MOV（QuickTime Animation / QTRLE，直通 Alpha）。PNG 序列 ZIP 的文件名保留原片帧号。MP4 需要 WebCodecs 支持所选尺寸的 H.264。MP4 可选用 WebGPU 合成蓝紫暗底光效和深蓝背景，设备不可用时改由 WASM 合成。没有可用的 H.264 编码器时可选 MOV。
+**性能**　原版算法首次按需加载约 32 MB，建议在支持 WebAssembly SIMD 和模块化 Web Worker 的桌面浏览器使用。自定义 1080p 全片可能需要数分钟。4K 连续关键帧测试中，单个渲染任务的 WASM 内存峰值约 1.25 GiB，另需留出文件和浏览器内存。可分段导出。「取消渲染」会终止执行中的 Worker。
 
-**一致性范围**　[渲染核心](../rust/src/lib.rs)与[无损编码器](../rust/src/mov.rs)同时编译为本机程序和 WASM。两端使用同一套内置字库、帧表、星芒、光场、棱线和亮边曲线。英文原版使用项目字形，自定义文字使用随项目构建的 Noto Serif SC 字形。中文字库按需加载。如遇缺字会提示换字或切换模式，文本和生成的帧留在设备内。
+**实现**　[选择逻辑](../web/source.js)只在参数匹配时读取[发布文件](https://github.com/black-zero358/metatron-title/releases/tag/samples-v1)。[Pages Worker](../web/pages.js)只代理固定文件的固定字节区间，浏览器[逐块验证](../web/release.js) SHA-256。完整文件直接交付，截取时用[解码器](../web/master.js)读取原始 RGBA，避免 Canvas 预乘造成色值损失。裁剪后文件的封装和压缩可以不同。
 
-同一版正常 SIMD 构建、相同参数下可直接比较两端 MOV 的 SHA-256。PNG 因压缩方式不同应比较解码后的 RGBA。MP4 的码流取决于浏览器和系统编码器。Rust 版使用解析折射、发光与消散计算，未移植 Python 的 prism、impact 和 decay 神经网络推理，入场、强光、退场以及自定义字形会与原版有差异。需要原拟合算法请选「本机 Python」。
+重新计算时，[Worker](../web/worker.js)使用站内托管的 Pyodide、NumPy、OpenCV 和 Pillow，调用项目的 [bossfx](../bossfx) 及 prism、impact、decay 拟合模型。[适配层](../web/original.py)为自定义文字指定内置 Noto Serif SC，并使用 [Rust SIMD](../tools/matmul.rs) 加速矩阵乘法。透明动画使用 [Rust QTRLE 编码器](../rust/src/mov.rs)。自定义文字留在设备内。原生 Python 的系统字体、字形栅格化和浮点运算可能产生不同像素。
+
+### 与发布附件对照
+
+测试将三种结果分开记录。下载原文件比对 SHA-256，提取帧比对全部 RGBA 字节，独立重算另行统计误差。不能用下载文件的校验结果证明独立计算逐像素相同。
+
+- 1080p 与 4K 各三份 MOV 和一份标题 ZIP 共 2,496 帧，逐帧解码与 FFmpeg 读取的对应 MOV 完全相同，包括 Alpha 为零时的颜色。
+- 1080p Matrix 强制选择「原版算法」重算 F135 时，2,073,600 像素中有 44,761 个像素的至少一个通道与发布帧不同，Alpha 最大绝对误差为 1。该检查禁止请求任何母版文件。
+- Rust 快速模式与[本机 Rust](../rust/src/lib.rs)共享光效和编码器，使用解析近似，和发布母版存在差异。Rust 两端的测试不能替代上述对照。
+
+可用[透明视频对照工具](../tools/compare_mov.py)检查两段同尺寸、同帧率的透明影片。它会按有理数核对每帧时间戳，再流式解码，统计全部像素和 Alpha 差异。加 `--require-exact` 可在任一 RGBA 字节不同时返回非零状态。
+
+```powershell
+uv run python tools/compare_mov.py output/browser.mov output/local.mov --csv .work/frames.csv --json .work/summary.json
+```
+
+例子采用「寒霜之主 / 永恒的守望者」1080p 主标题层。将浏览器重算的全部 312 帧与本机 Python CPU 逐帧比较，两边主副标题均使用构建包内的同一个字体文件。下表的误差按 0 到 255 的全画面通道值计算，RGB 先乘以归一化 Alpha。即使字体文件一致，栅格化版本也会影响透明边缘。
+
+| 本机对照环境 | 预乘 RGB 平均绝对误差 | Alpha 平均绝对误差 | Alpha 最大绝对误差 |
+| --- | ---: | ---: | ---: |
+| Pillow 13.0.0、FreeType 2.14.3 | 0.276533 | 0.296475 | 255 |
+| Pillow 11.3.0、FreeType 2.13.3，与浏览器一致 | 0.003302 | 0.002799 | 38 |
+
+两组本机测试均使用 NumPy 2.5.5 和 OpenCV 5.1.0。浏览器使用 NumPy 2.2.5 和 OpenCV 4.11.0。表格只说明该样例在测试环境下的差异，不要求修改原生环境的依赖。
+
+### 使用网页的原版算法离线渲染
+
+需要本机和网页交付相同的自定义透明文件时，使用同一次构建的 [离线命令](../tools/render_wasm.mjs) 和网页的「原版算法」。离线命令直接在 Node.js 的独立线程加载构建后的 Worker，使用相同的内置字库、Python 运行时、矩阵计算和 QTRLE 或 PNG 编码器。构建完成后无需联网、浏览器或本机服务。此路径总是重新计算，不读取样片。
+
+安装下文的构建依赖后执行以下命令。去掉 `--start` 和 `--end` 即为整片。
+
+```powershell
+pnpm install --frozen-lockfile
+rustup target add wasm32-unknown-unknown
+pnpm build
+node tools/render_wasm.mjs --title "寒霜之主" --subtitle "永恒的守望者" --start 134 --end 137 -o output/Frost.mov
+node tools/render_wasm.mjs --frame 17 --4k -o output/Still.png
+node tools/render_wasm.mjs --help
+```
+
+可用 PowerShell 的 `Get-FileHash` 分别检查本机与网页文件的 SHA-256。比较时保持版本、文字、帧范围、图层、开关、锐度和分辨率一致。该命令只接受透明 MOV 与单帧 PNG。原生 Python 的 `render.py` 保持原有依赖和选字方式，仍可独立使用。
 
 ### 在本机运行同一套 Rust 引擎
 
@@ -90,7 +134,7 @@ MOV 和 PNG 由 Rust 程序直接写入，原生 MP4 需要 FFmpeg 与 libx264�
 
 ## 本地开发
 
-完成上面的构建准备，再使用本机的 Chrome 或 Edge。自动化测试用 FFprobe 核对编码和尺寸，可通过环境变量 `CHROME_PATH` 指定 Chromium 系浏览器路径。
+完成上面的构建准备，使用 Node.js 22.12 或更新版、curl 和本机的 Chrome 或 Edge。首次构建通过 curl 下载[锁定的运行时依赖](../tools/pyodide-lock.json)，校验后缓存到 `.work/runtime/cache/`，用 rustc 的 `wasm32-unknown-unknown` 目标编译 SIMD 内核。自动化测试用 FFprobe 核对编码和尺寸，可通过环境变量 `CHROME_PATH` 指定 Chromium 系浏览器路径。
 
 ```powershell
 pnpm install --frozen-lockfile
@@ -102,6 +146,7 @@ pnpm dev
 ```powershell
 pnpm build
 pnpm test:web
+pnpm test:release --full --render
 pnpm test:wasm
 pnpm test:wasm --full
 pnpm test:gpu
@@ -112,13 +157,16 @@ pnpm exec node web/test.mjs --full
 $env:WEB_URL = 'https://metatron-title.pages.dev/'
 pnpm exec node web/test.mjs --full
 pnpm exec node web/test-wasm.mjs --full
+pnpm exec node web/test-release.mjs --full --render --uhd
 Remove-Item Env:WEB_URL
 ```
 
 - [构建脚本](../web/build.mjs) 使用 esbuild 打包。构建前由 [web_assets.py](../tools/web_assets.py) 从 bossfx 导出逐帧曝光表、星芒事件、英文字形路径及示例字库。中间数据和浏览器测试结果在 .work/web/。
 - [界面与交互](../web/editor.js)、[参数面板](../web/panel.js)、[画面](../web/scene.js)、[星空](../web/sky.js) 和 [编码](../web/export.js) 都在浏览器运行。透明输出省略背景和辅助框。追加或缩短定格会改变退场在导出时间轴上的位置。
 - 画布预览和网页快速模式采用 Canvas 2D 重绘光效，未加载 Python 的神经网络权重和光场，碎片、反相、光束、光晕及退场边缘与离线拟合版存在差异。浏览器预览可能随设备性能跳帧，导出按每个整数帧渲染。
-- [纯浏览器测试](../web/test-wasm.mjs)使用仅提供静态文件的站点，拒绝任何渲染 API 请求，验证中文换字、4K 透明预览、取消、ZIP、无损 MOV 和浏览器支持的 MP4。加 `--full` 分别对照 Matrix 和中文换字两份 312 帧 MOV 文件及时间戳。网页打包通过 [build-rust.mjs](../web/build-rust.mjs) 开启 SIMD，直接构建无 SIMD 的 WASM 不在一致性保证范围内。
+- [发布对照测试](../web/test-release.mjs)从真实页面导出发布原件、截取片段、自定义 MOV 和 PNG，拒绝渲染 API 请求。默认测试会联网读取公开发布附件。`--render` 额外独立计算英文 F135，并用离线命令逐字节核对该 PNG 和自定义三帧 MOV。`--custom-full` 会在浏览器和 Node 各计算一遍完整中文片，再比对 SHA-256，耗时较长。`--full` 额外校验完整 1080p MOV，`--uhd` 再下载约 1 GB 的 4K MOV。
+- [逐帧解码测试](../web/test-master.mjs)用本机 FFmpeg 作参照。将 [清单](../web/releases.json) 中的附件按原始文件名放到 `.work/release-audit/`，执行 `node web/test-master.mjs .work/release-audit`。更新附件时先独立核对 GitHub 的摘要及大小，再运行 `node tools/release_blocks.mjs .work/release-audit` 生成分块摘要。常规构建不下载母版。
+- [Rust 快速模式测试](../web/test-wasm.mjs)使用仅提供静态文件的站点，拒绝任何渲染 API 请求，验证中文换字、4K 透明预览、取消、ZIP、无损 MOV 和浏览器支持的 MP4。加 `--full` 分别对照 Matrix 和中文换字两份 312 帧 MOV 文件及时间戳。网页打包通过 [build-rust.mjs](../web/build-rust.mjs) 开启 SIMD，直接构建无 SIMD 的 WASM 不在一致性保证范围内。
 - [WebGPU 测试](../web/test-gpu.mjs)在支持 WebGPU 的 Chromium 上对比合成后的未编码像素。无硬件加速的开发环境可用 `pnpm test:gpu --swiftshader` 做软件实现的对照。
 - [本机 Python 测试](../web/test-native.mjs)启动临时本机服务，用 Chromium 操作导出面板，独立运行 CLI 作对照。快速用例包含中文改字、4K 单帧和 1080p 短视频。加 `--full` 还会生成默认 Matrix 全片，检查编码、尺寸、PTS 与全部帧。MOV 比较每帧 ARGB，包括完全透明像素，MP4 比较解码后的 YUV 三个平面。全片需要数分钟以上，临时文件位于 `.work/native-test/`。
 - [浏览器测试](../web/test.mjs) 覆盖桌面与手机尺寸、换字、字库、图层开关、透明像素、预设、撤销重做、刷新恢复、时间轴和 4K PNG。加 `--full` 还导出 1080p MP4、1080p MOV 和 720p PNG 序列。
@@ -128,7 +176,7 @@ Remove-Item Env:WEB_URL
 线上项目为 `metatron-title`，生产分支为 `master`，使用 Pages Direct Upload。没有绑定 Git 自动发布。
 
 1. 运行 `pnpm build`，核对 .work/web/public.json 清单。只从 .work/web/dist/ 取这些文件，保留字库授权和依赖授权文件。不要上传仓库根目录、视频、备份、测试或中间数据。
-2. 使用 Cloudflare 插件查询 Pages 项目，获取临时上传令牌。检查资源哈希并上传缺失文件，注册哈希，再将站点路径到哈希的映射作为 manifest 提交到项目 deployments，指定生产分支。令牌仅在插件调用内使用。
+2. 使用 Cloudflare 插件查询 Pages 项目，获取临时上传令牌。检查资源哈希并上传缺失文件，注册哈希，将静态路径到哈希的映射作为 manifest 提交。`_worker.js` 和 `_routes.json` 作为同一次 multipart 部署的独立字段，不能放入静态 manifest。指定提交哈希，先发预览分支，通过测试后发布到生产分支。令牌仅在插件调用内使用。
 3. 等待部署状态为 success，确认生产别名指向新版本。核对首页、Worker、WASM、字库、编码模块和授权文件，再用上面的 WEB_URL 命令进行线上测试。
 
 ## 首次上线复核

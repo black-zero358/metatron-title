@@ -144,3 +144,24 @@ pub extern "C" fn movie_part(header: bool) -> usize {
         s.output.len()
     })
 }
+
+// The reference engine and the Release decoder provide straight RGBA8.
+// Keep this path separate: encoding must never redraw the frame.
+#[no_mangle]
+pub extern "C" fn start_movie(width: usize) -> *mut u8 {
+    assert!(matches!(width, 1920 | 3840));
+    let height = width * 9 / 16;
+    STATE.with_borrow_mut(|state| {
+        state.movie = Some(Movie::new(width, height));
+        state.input.resize(width * height * 4, 0);
+        state.input.as_mut_ptr()
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn encode_rgba() -> usize {
+    STATE.with_borrow_mut(|state| {
+        state.output = state.movie.as_mut().unwrap().frame(&state.input);
+        state.output.len()
+    })
+}

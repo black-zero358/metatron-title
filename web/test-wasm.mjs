@@ -87,6 +87,8 @@ try {
   assert.equal(await el('wasmMode').getAttribute('aria-pressed'),'true')
   assert.equal(requests.some(p=>p.endsWith('.wasm')),false,'WASM should load on demand')
   await page.screenshot({path:out+'/panel.png'})
+  // This suite checks the optional Rust engine. test-release exercises the default.
+  await el('browserEngine').selectOption('rust')
   await el('nativeSubmit').click()
   await el('nativeCancel').click()
   await page.locator('#nativeSubmit:enabled').waitFor()
