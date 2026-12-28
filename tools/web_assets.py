@@ -36,7 +36,8 @@ def build():
     copyfile(source, DIST / "cjk.woff2")
     target = DIST / "sample.woff2"
     if not target.exists() or target.stat().st_mtime < max(source.stat().st_mtime, Path(__file__).stat().st_mtime):
-        font = TTFont(source)
+        # Preserve the source timestamp so identical subsets hash identically.
+        font = TTFont(source, recalcTimestamp=False)
         subsetter = subset.Subsetter()
         subsetter.populate(text=SAMPLE)
         subsetter.subset(font)
